@@ -27,7 +27,9 @@ def raw() -> list:
 
 
 def parse(raw):
-    return Reddit(client_id="id", client_secret="secret", subreddits=["LocalLLaMA", "ClaudeAI"]).parse(raw)
+    return Reddit(
+        client_id="id", client_secret="secret", subreddits=["LocalLLaMA", "ClaudeAI"], user_agent="test"
+    ).parse(raw)
 
 
 def by_permalink(items, permalink):
@@ -70,9 +72,22 @@ def test_every_subreddit_and_crosspost_counts_as_the_single_reddit_source(raw):
     items = parse(raw)
     crosspost = by_permalink(items, "/r/ClaudeAI/comments/1hdu7pq/qwen4_32b_released_under_apache_2_0_beat/")
 
-    assert len(items) == 6
+    assert len(items) == 8
     assert {i.source for i in items} == {"Reddit"}
     assert crosspost.url == "https://qwenlm.github.io/blog/qwen4/"
+
+
+def test_html_entities_in_title_and_url_are_decoded(raw):
+    item = by_permalink(parse(raw), "/r/ClaudeAI/comments/1hdw5kc/qa_with_dario_claude_6_agents_safety/")
+
+    assert item.title == "Q&A with Dario: Claude 6 <agents> & safety"
+    assert item.url == "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=60"
+
+
+def test_crosspost_of_a_self_post_links_to_the_absolute_parent_permalink(raw):
+    item = by_permalink(parse(raw), "/r/ClaudeAI/comments/1hdx9rt/whats_your_local_coding_agent_setup_in_d/")
+
+    assert item.url == "https://www.reddit.com/r/LocalLLaMA/comments/1hdr8ve/whats_your_local_coding_agent_setup_in_d/"
 
 
 def test_name_matches_the_authority_key_in_the_shipped_config():
@@ -112,12 +127,13 @@ def test_subreddits_come_from_config(tmp_path, monkeypatch):
         tmp_path,
         monkeypatch,
         "REDDIT_CLIENT_ID=abc\nREDDIT_CLIENT_SECRET=xyz\n",
-        '[sources.reddit]\nsubreddits = ["LocalLLaMA", "ClaudeAI"]\n',
+        '[sources.reddit]\nsubreddits = ["LocalLLaMA", "ClaudeAI"]\nuser_agent = "python:x:1 (by /u/me)"\n',
     )
 
     reddit = create(config.sources["reddit"], config)
 
     assert reddit.subreddits == ["LocalLLaMA", "ClaudeAI"]
+    assert reddit.user_agent == "python:x:1 (by /u/me)"
 
 
 def test_fetch_gets_an_app_only_token_then_top_of_the_day_per_subreddit(raw):
@@ -134,6 +150,7 @@ def test_fetch_gets_an_app_only_token_then_top_of_the_day_per_subreddit(raw):
         client_id="abc",
         client_secret="xyz",
         subreddits=["LocalLLaMA", "ClaudeAI"],
+        user_agent="python:ai-news-digest:0.1 (by /u/someone)",
         transport=httpx.MockTransport(handler),
     )
     items = reddit.parse(reddit.fetch(NOW))
@@ -142,10 +159,49 @@ def test_fetch_gets_an_app_only_token_then_top_of_the_day_per_subreddit(raw):
     assert (token.method, str(token.url)) == ("POST", "https://www.reddit.com/api/v1/access_token")
     assert token.headers["Authorization"] == "Basic " + base64.b64encode(b"abc:xyz").decode()
     assert token.content == b"grant_type=client_credentials"
-    assert [(r.url.host, r.url.path, r.url.params["t"]) for r in tops] == [
-        ("oauth.reddit.com", "/r/LocalLLaMA/top", "day"),
-        ("oauth.reddit.com", "/r/ClaudeAI/top", "day"),
+    assert [(r.url.host, r.url.path, r.url.params["t"], r.url.params["raw_json"]) for r in tops] == [
+        ("oauth.reddit.com", "/r/LocalLLaMA/top", "day", "1"),
+        ("oauth.reddit.com", "/r/ClaudeAI/top", "day", "1"),
     ]
     assert all(r.headers["Authorization"] == "Bearer tok" for r in tops)
     assert all("ai-news" in r.headers["User-Agent"] for r in requests)
-    assert len(items) == 6
+    assert len(items) == 8
+
+
+def a_reddit(handler, subreddits):
+    return Reddit(
+        client_id="abc",
+        client_secret="xyz",
+        subreddits=subreddits,
+        user_agent="python:ai-news-test:0.1",
+        transport=httpx.MockTransport(handler),
+    )
+
+
+def token_or(listing_for):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "www.reddit.com":
+            return httpx.Response(200, json={"access_token": "tok", "token_type": "bearer"})
+        return listing_for(request.url.path.split("/")[2])
+
+    return handler
+
+
+def test_an_unreachable_subreddit_is_skipped_and_the_rest_still_fetched(raw, caplog):
+    def listing_for(subreddit):
+        if subreddit == "PrivateSub":
+            return httpx.Response(403, json={"reason": "private", "error": 403})
+        return httpx.Response(200, json=raw[0])
+
+    reddit = a_reddit(token_or(listing_for), ["PrivateSub", "LocalLLaMA"])
+    items = reddit.parse(reddit.fetch(NOW))
+
+    assert len(items) == 3
+    assert any("PrivateSub" in r.getMessage() for r in caplog.records)
+
+
+def test_fetch_fails_when_every_subreddit_fails():
+    reddit = a_reddit(token_or(lambda subreddit: httpx.Response(404)), ["Gone", "AlsoGone"])
+
+    with pytest.raises(httpx.HTTPStatusError):
+        reddit.fetch(NOW)
