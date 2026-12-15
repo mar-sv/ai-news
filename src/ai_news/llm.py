@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Protocol
 
+DEFAULT_MODEL = "claude-sonnet-5-5"
+
 
 class LLM(Protocol):
     def complete(self, system: str, prompt: str, schema: Mapping[str, Any]) -> str:

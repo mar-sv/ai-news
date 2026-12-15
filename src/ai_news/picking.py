@@ -120,7 +120,7 @@ def build_prompt(candidates: list[Story], profile: str) -> str:
         f"{profile}\n"
         "</profile>\n\n"
         "<candidates>\n"
-        f"{json.dumps(rows, ensure_ascii=False, indent=1)}\n"
+        f"{json.dumps(rows, ensure_ascii=False, separators=(',', ':'))}\n"
         "</candidates>"
     )
 

@@ -165,3 +165,16 @@ def test_each_candidate_is_described_with_items_sources_score_and_big_candidate_
     assert big["distinct_sources"] == 3 and big["big_candidate"] is True
     assert minor["distinct_sources"] == 1 and minor["big_candidate"] is False
     assert big["score"] == pytest.approx((3 * 3 + 3) * 0.5 ** (1 / 24), abs=0.01)
+
+
+@pytest.mark.parametrize("missing", [None, "", "   "])
+def test_a_missing_or_blank_headline_becomes_the_seed_title_and_blurb_none(store, missing):
+    entry = {"story_id": "s2", "big": False}
+    if missing is not None:
+        entry |= {"headline": missing, "blurb": missing}
+
+    digest = digest_with(store, FakeLLM({"picks": [entry]}))
+
+    [only] = digest.picks
+    assert only.headline == "Story 2"
+    assert only.blurb is None

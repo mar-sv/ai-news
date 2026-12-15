@@ -16,7 +16,7 @@ from typing import Any
 
 from dotenv import dotenv_values
 
-from ai_news.anthropic_llm import DEFAULT_MODEL
+from ai_news.llm import DEFAULT_MODEL
 from ai_news.pipeline import PipelineSettings
 
 DEFAULT_CONFIG = Path("config.toml")
