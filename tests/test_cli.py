@@ -43,6 +43,7 @@ def test_debug_clusters_flag_reaches_the_run_with_the_production_embedder(monkey
     assert seen["debug_clusters"] is True
     assert isinstance(seen["embedder"], FastEmbedEmbedder)
     assert seen["embedder"].model_name == "BAAI/bge-small-en-v1.5"
+    assert seen["embedder"].cache_dir == REPO / "data" / "models"
 
 
 def run_returning(monkeypatch, **result):

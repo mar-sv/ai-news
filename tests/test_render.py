@@ -138,3 +138,30 @@ def test_a_digest_with_only_big_stories_does_not_say_no_picks():
     digest = Digest(date=date(2026, 12, 15), big_stories=[Pick(story=Story(items=[big_seed]), headline="Big")])
 
     assert "No Picks today" not in Page(render(digest)).text
+
+
+def a_paper_pick() -> Pick:
+    hf = make_item(
+        source="HF Daily Papers",
+        url="https://arxiv.org/abs/2612.22942",
+        title="Track Action Model",
+        engagement=23,
+        discussion_url="https://huggingface.co/papers/2612.22942",
+    )
+    return Pick(story=Story(items=[hf]), headline="A point tracker becomes a robot policy", blurb="Cheap to train.")
+
+
+def test_paper_picks_get_a_papers_section_after_the_picks_and_before_the_footer():
+    digest = a_digest(item_count=214)
+    digest.paper_picks = [a_paper_pick()]
+    page = Page(render(digest))
+
+    assert ("A point tracker becomes a robot policy", "https://arxiv.org/abs/2612.22942") in page.links
+    assert ("HF Daily Papers · 23", "https://huggingface.co/papers/2612.22942") in page.links
+    assert "Cheap to train." in page.text
+    text = page.text
+    assert text.index("Model X ships") < text.index("Papers") < text.index("A point tracker") < text.index("214 Items")
+
+
+def test_the_papers_section_is_omitted_without_paper_picks():
+    assert "Papers" not in Page(render(a_digest())).text

@@ -44,6 +44,7 @@ def test_shipped_config_loads_every_source_without_fetching(monkeypatch):
         "DeepMind",
         "Meta",
         "GitHub trending",
+        "HF Daily Papers",
     ]
     assert loaded.failed == []
     assert loaded.skipped == ["Reddit (no credentials)"]

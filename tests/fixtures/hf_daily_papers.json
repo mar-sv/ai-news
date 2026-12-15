@@ -1,0 +1,970 @@
+[
+ {
+  "paper": {
+   "id": "2612.04027",
+   "authors": [
+    {
+     "_id": "6b114350ca75c516dfd4f8e1",
+     "name": "Sergio Burdisso",
+     "hidden": false
+    },
+    {
+     "_id": "6b114350ca75c516dfd4f8e2",
+     "name": "Hasindri Watawana",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/61d626d9e3a234cfcb617dca/h5xeEIvhevS6jpAAJ1um-.mp4"
+   ],
+   "publishedAt": "2026-12-02T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "Optio-Audio-Jev: An Open, Truly Unified Interface for Audio Decisions",
+   "submittedOnDailyBy": {
+    "_id": "61d626d9e3a234cfcb617dca",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/61d626d9e3a234cfcb617dca/kJD3oxckDgiaEnYwGth6p.jpeg",
+    "isPro": true,
+    "fullname": "Sergio Burdisso",
+    "user": "sergioburdisso",
+    "type": "user",
+    "name": "sergioburdisso"
+   },
+   "summary": "Audio models are increasingly asked for decisions rather than text: which of these labels fits the clip, is this the same speaker, how good is this recording. System One models such as Jev answer such questions in a single forward pass with calibrated probabilities, read from typed output heads, and Qwen-Audio-Jev brought this interface to audio. These heads are fixed in size: one weight row per option slot up to a hard maximum (64 choices in Qwen-Audio-Jev, 255 in Jev), and a separate head for each decision type. A slot is trained only if some training question has that many options, so accuracy falls towards chance as soon as a question offers more options than training did, and no question can go past the cap. We propose Optio, a unified readout in which nothing depends on the number of options. Each option in the prompt is followed by an [OPT] token, and the model scores it by matching that token's state against the decision state; yes/no questions become two options and ratings one option per level, so a single readout serves every decision type. With the same data and training as the Jev head, on Qwen2-Audio-7B and Qwen3-Omni-30B-A3B, Optio matches it in-domain, and its advantage grows with the number of options: trained on questions with at most 13 options, it keeps 86-90% accuracy on ESC-50 questions with 50 options, 46 of them never seen in training, where the Jev head falls to 22-24%, and still answers 73-81% of questions with 219 options, about 17 times more than in training and far past the Jev head's cap of 64. It also adapts to rating scales of other lengths and leaves the backbone's own text generation intact. Optio-Audio-Jev is, to our knowledge, the first open family of System One models for audio: we document every design choice with ablations and release the code, the models and a server that accepts the Jev request format.",
+   "upvotes": 1,
+   "discussionId": "6b114350ca75c516dfd4f8e9",
+   "githubRepo": "https://github.com/idiap/optio-audio-jev",
+   "githubRepoAddedBy": "user",
+   "organization": {
+    "_id": "6304d7b341387c7f1178cb8f",
+    "name": "Idiap",
+    "fullname": "Idiap Research Institute",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/65a8eac4c5ffe1d019101eb0/yjDqKBhIDtNe0Vl1TbbvA.jpeg"
+   }
+  },
+  "publishedAt": "2026-12-01T19:00:00.000Z",
+  "title": "Optio-Audio-Jev: An Open, Truly Unified Interface for Audio Decisions",
+  "summary": "Audio models are increasingly asked for decisions rather than text: which of these labels fits the clip, is this the same speaker, how good is this recording. System One models such as Jev answer such questions in a single forward pass with calibrated probabilities, read from typed output heads, and Qwen-Audio-Jev brought this interface to audio. These heads are fixed in size: one weight row per option slot up to a hard maximum (64 choices in Qwen-Audio-Jev, 255 in Jev), and a separate head for each decision type. A slot is trained only if some training question has that many options, so accuracy falls towards chance as soon as a question offers more options than training did, and no question can go past the cap. We propose Optio, a unified readout in which nothing depends on the number of options. Each option in the prompt is followed by an [OPT] token, and the model scores it by matching that token's state against the decision state; yes/no questions become two options and ratings one option per level, so a single readout serves every decision type. With the same data and training as the Jev head, on Qwen2-Audio-7B and Qwen3-Omni-30B-A3B, Optio matches it in-domain, and its advantage grows with the number of options: trained on questions with at most 13 options, it keeps 86-90% accuracy on ESC-50 questions with 50 options, 46 of them never seen in training, where the Jev head falls to 22-24%, and still answers 73-81% of questions with 219 options, about 17 times more than in training and far past the Jev head's cap of 64. It also adapts to rating scales of other lengths and leaves the backbone's own text generation intact. Optio-Audio-Jev is, to our knowledge, the first open family of System One models for audio: we document every design choice with ablations and release the code, the models and a server that accepts the Jev request format.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/61d626d9e3a234cfcb617dca/h5xeEIvhevS6jpAAJ1um-.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.04027.png",
+  "numComments": 2,
+  "submittedBy": {
+   "_id": "61d626d9e3a234cfcb617dca",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/61d626d9e3a234cfcb617dca/kJD3oxckDgiaEnYwGth6p.jpeg",
+   "fullname": "Sergio Burdisso",
+   "name": "sergioburdisso",
+   "type": "user",
+   "isPro": true,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 4,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "6304d7b341387c7f1178cb8f",
+   "name": "Idiap",
+   "fullname": "Idiap Research Institute",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/65a8eac4c5ffe1d019101eb0/yjDqKBhIDtNe0Vl1TbbvA.jpeg"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.22396",
+   "authors": [
+    {
+     "_id": "6b21513b389bf411fa4c642a",
+     "name": "Hao Ai",
+     "hidden": false
+    },
+    {
+     "_id": "6b21513b389bf411fa4c642b",
+     "name": "Qi Cai",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/63743880e75ef9e965353987/mTc3xslsu9edit3lgJd7U.mp4",
+    "https://cdn-uploads.huggingface.co/production/uploads/63743880e75ef9e965353987/A3hnr50Ygt-m-LC6oQzgw.png"
+   ],
+   "publishedAt": "2026-12-14T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds",
+   "submittedOnDailyBy": {
+    "_id": "63743880e75ef9e965353987",
+    "avatarUrl": "/avatars/63743880e75ef9e965353987.svg",
+    "isPro": false,
+    "fullname": "Qi Cai",
+    "user": "cai-qi",
+    "type": "user",
+    "name": "cai-qi"
+   },
+   "summary": "Video-generation intelligence depends not only on visual fidelity, but on faithful physical dynamics and causal consequences. This report introduces a series of HiDream Video models, namely HiDream-O1-Video and HiDream-A1, as complementary paths toward this objective. HiDream-O1-Video develops learned event coherence through multi-level causal binding at the levels of structure, distribution, and preference: event orchestration, native text--video--audio generation under synchronized audiovisual supervision, and diffusion reinforcement learning with multimodal rewards. It supports content-adaptive 5--20-second generation at 1080p and ranks first on the VBench leaderboard with a Total Score of 89.74. In Artificial Analysis's Image-to-Video arena, HiDream-O1-Video-1.1 ranks fourth without audio (1131 Elo) and ninth with audio (1129 Elo). HiDream-A1 extends the same objective to agentic, programmable, and interactive worlds. A coding agent constructs executable environments, and modify entity states, physical parameters, and behavior rules. Successive interventions update a persistent world state. Semantic rollouts guide video diffusion, while entity-grounded World Memory supports visual continuity. We specifically construct a new API World Bench to evaluate physical consistency, causal response, and counterfactual behavior in video generation across 38 task families and 1,064 episodes.",
+   "upvotes": 22,
+   "discussionId": "6b21513e389bf411fa4c6441",
+   "githubRepo": "https://github.com/HiDream-ai/API-World",
+   "githubRepoAddedBy": "user",
+   "githubStars": 12,
+   "organization": {
+    "_id": "67c5378e10658c25d9cb98be",
+    "name": "HiDream-ai",
+    "fullname": "HiDream.ai",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/63743880e75ef9e965353987/Mmc0LXiTjBQEpw85ZIYoQ.png"
+   }
+  },
+  "publishedAt": "2026-12-13T19:00:00.000Z",
+  "title": "HiDream Video: Advancing Physical and Causal Intelligence from Native Generation to Agentic, Programmable, and Interactive Worlds",
+  "summary": "Video-generation intelligence depends not only on visual fidelity, but on faithful physical dynamics and causal consequences. This report introduces a series of HiDream Video models, namely HiDream-O1-Video and HiDream-A1, as complementary paths toward this objective. HiDream-O1-Video develops learned event coherence through multi-level causal binding at the levels of structure, distribution, and preference: event orchestration, native text--video--audio generation under synchronized audiovisual supervision, and diffusion reinforcement learning with multimodal rewards. It supports content-adaptive 5--20-second generation at 1080p and ranks first on the VBench leaderboard with a Total Score of 89.74. In Artificial Analysis's Image-to-Video arena, HiDream-O1-Video-1.1 ranks fourth without audio (1131 Elo) and ninth with audio (1129 Elo). HiDream-A1 extends the same objective to agentic, programmable, and interactive worlds. A coding agent constructs executable environments, and modify entity states, physical parameters, and behavior rules. Successive interventions update a persistent world state. Semantic rollouts guide video diffusion, while entity-grounded World Memory supports visual continuity. We specifically construct a new API World Bench to evaluate physical consistency, causal response, and counterfactual behavior in video generation across 38 task families and 1,064 episodes.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/63743880e75ef9e965353987/mTc3xslsu9edit3lgJd7U.mp4",
+   "https://cdn-uploads.huggingface.co/production/uploads/63743880e75ef9e965353987/A3hnr50Ygt-m-LC6oQzgw.png"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.22396.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "63743880e75ef9e965353987",
+   "avatarUrl": "/avatars/63743880e75ef9e965353987.svg",
+   "fullname": "Qi Cai",
+   "name": "cai-qi",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 12,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "67c5378e10658c25d9cb98be",
+   "name": "HiDream-ai",
+   "fullname": "HiDream.ai",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/63743880e75ef9e965353987/Mmc0LXiTjBQEpw85ZIYoQ.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.16641",
+   "authors": [
+    {
+     "_id": "6b215033389bf411fa4c6402",
+     "name": "Qichao Wang",
+     "hidden": false
+    },
+    {
+     "_id": "6b215033389bf411fa4c6403",
+     "name": "Shizhuo Cheng",
+     "hidden": false
+    }
+   ],
+   "publishedAt": "2026-12-10T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "OT-Steering: Inference-time Scaling and Steering of Diffusion Models Via Optimal Transport",
+   "submittedOnDailyBy": {
+    "_id": "680dc429f28beaaf26845e13",
+    "avatarUrl": "/avatars/680dc429f28beaaf26845e13.svg",
+    "isPro": false,
+    "fullname": "qichao wang",
+    "user": "qichaowang",
+    "type": "user",
+    "name": "qichaowang"
+   },
+   "summary": "Particle-based inference-time steering improves diffusion generation by reallocating computation according to intermediate rewards, but typically overlooks inter-particle geometry. Reward-driven replacement can therefore discard promising particles whose potential is not yet reflected in their scores. Our insight is to formulate steering as transport from the current particle distribution to a reward-tilted target distribution. Accordingly, we propose OT-steering, which uses optimal transport to approach the reward-tilted distribution while controlling geometric cost. The resulting transport plan provides particle-specific conditional distributions for two steering mechanisms. Discrete Transport Steering (DTS) realizes transport through resampling or greedy selection based on these conditional distributions, jointly accounting for rewards and geometry. Its constrained variant incorporates capacity and coverage constraints, offering a flexible design space for diversity and stability. To extend the framework to flow matching models with deterministic sampling, Barycentric Transport Steering (BTS) constructs barycenters as conditional expectations under the transport plan, enabling directed exploration while retaining the highest-reward particle. Experiments on SDXL, SD3.5, FLUX.1, and FLUX.2 demonstrate further improvements in generation quality, highlighting the value of particle geometry for inference-time scaling.",
+   "upvotes": 0,
+   "discussionId": "6b215034389bf411fa4c6408",
+   "ai_summary": "OT-steering uses optimal transport to steer particle-based diffusion and flow-matching generation toward reward-tilted distributions while preserving particle geometry, improving quality across several models.",
+   "ai_keywords": [
+    "particle-based inference-time steering",
+    "diffusion generation",
+    "inter-particle geometry",
+    "reward-driven replacement",
+    "optimal transport",
+    "reward-tilted target distribution",
+    "OT-steering",
+    "transport plan",
+    "particle-specific conditional distributions",
+    "Discrete Transport Steering (DTS)",
+    "resampling",
+    "greedy selection",
+    "capacity and coverage constraints",
+    "flow matching models",
+    "deterministic sampling",
+    "Barycentric Transport Steering (BTS)",
+    "barycenters",
+    "conditional expectations",
+    "directed exploration",
+    "highest-reward particle",
+    "SDXL",
+    "SD3.5",
+    "FLUX.1",
+    "FLUX.2",
+    "inference-time scaling"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash"
+  },
+  "publishedAt": "2026-12-09T19:00:00.000Z",
+  "title": "OT-Steering: Inference-time Scaling and Steering of Diffusion Models Via Optimal Transport",
+  "summary": "Particle-based inference-time steering improves diffusion generation by reallocating computation according to intermediate rewards, but typically overlooks inter-particle geometry. Reward-driven replacement can therefore discard promising particles whose potential is not yet reflected in their scores. Our insight is to formulate steering as transport from the current particle distribution to a reward-tilted target distribution. Accordingly, we propose OT-steering, which uses optimal transport to approach the reward-tilted distribution while controlling geometric cost. The resulting transport plan provides particle-specific conditional distributions for two steering mechanisms. Discrete Transport Steering (DTS) realizes transport through resampling or greedy selection based on these conditional distributions, jointly accounting for rewards and geometry. Its constrained variant incorporates capacity and coverage constraints, offering a flexible design space for diversity and stability. To extend the framework to flow matching models with deterministic sampling, Barycentric Transport Steering (BTS) constructs barycenters as conditional expectations under the transport plan, enabling directed exploration while retaining the highest-reward particle. Experiments on SDXL, SD3.5, FLUX.1, and FLUX.2 demonstrate further improvements in generation quality, highlighting the value of particle geometry for inference-time scaling.",
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.16641.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "680dc429f28beaaf26845e13",
+   "avatarUrl": "/avatars/680dc429f28beaaf26845e13.svg",
+   "fullname": "qichao wang",
+   "name": "qichaowang",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "isUserFollowing": false
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.20086",
+   "authors": [
+    {
+     "_id": "6b2148b1389bf411fa4c63d3",
+     "name": "Krishna Rani",
+     "hidden": false
+    },
+    {
+     "_id": "6b2148b1389bf411fa4c63d4",
+     "name": "Jennifer D'Souza",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/62a6ea5b321404a711cb17b5/mVoRw-UkcCO7clqYPjqjb.gif"
+   ],
+   "publishedAt": "2026-12-12T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "HighSchoolBench: Is Your Multimodal LLM Smarter Than a High Schooler?",
+   "submittedOnDailyBy": {
+    "_id": "62a6ea5b321404a711cb17b5",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/gz0LpMPYgrQGm12sQkaQY.png",
+    "isPro": false,
+    "fullname": "Jennifer D'Souza",
+    "user": "jdsouza",
+    "type": "user",
+    "name": "jdsouza"
+   },
+   "summary": "We introduce HighSchoolBench, a multimodal benchmark of 9,856 authentic multiple-choice and open-ended questions from 24 Grades 9--12 assessments and competitions across 11 subjects. It preserves required passages, equations, diagrams, charts, maps, and tables; 30.0\\% are open-ended and 26.7\\% require images. A reusable pipeline combines optical character recognition, source-specific preprocessing, large language model-based information extraction, and human validation. We evaluate 22 instruction-tuned and reasoning language and vision-language models in zero- and few-shot settings. Reasoning models lead on multiple-choice questions, but open-ended, image-based, and worked-solution tasks remain difficult, with inconsistent few-shot gains.",
+   "upvotes": 0,
+   "discussionId": "6b2148b2389bf411fa4c63d5",
+   "projectPage": "https://huggingface.co/collections/SciKnowOrg/highschoolbench",
+   "githubRepo": "https://github.com/sciknoworg/HighSchoolBench",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "HighSchoolBench is a multimodal benchmark of 9,856 authentic high school questions across 11 subjects, with a reusable pipeline and evaluation of 22 language and vision-language models showing reasoning models excel on multiple-choice but struggle on open-ended and image-based tasks.",
+   "ai_keywords": [
+    "multimodal benchmark",
+    "optical character recognition",
+    "large language model-based information extraction",
+    "instruction-tuned models",
+    "reasoning language models",
+    "vision-language models",
+    "zero-shot",
+    "few-shot",
+    "reasoning models"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 0,
+   "organization": {
+    "_id": "6747514b0a9564189ae81ae0",
+    "name": "SciKnowOrg",
+    "fullname": "Scientific Knowledge Organization",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/62a6ea5b321404a711cb17b5/wUv2FmvDm25Xvf1yuwoSG.jpeg"
+   }
+  },
+  "publishedAt": "2026-12-11T19:00:00.000Z",
+  "title": "HighSchoolBench: Is Your Multimodal LLM Smarter Than a High Schooler?",
+  "summary": "We introduce HighSchoolBench, a multimodal benchmark of 9,856 authentic multiple-choice and open-ended questions from 24 Grades 9--12 assessments and competitions across 11 subjects. It preserves required passages, equations, diagrams, charts, maps, and tables; 30.0\\% are open-ended and 26.7\\% require images. A reusable pipeline combines optical character recognition, source-specific preprocessing, large language model-based information extraction, and human validation. We evaluate 22 instruction-tuned and reasoning language and vision-language models in zero- and few-shot settings. Reasoning models lead on multiple-choice questions, but open-ended, image-based, and worked-solution tasks remain difficult, with inconsistent few-shot gains.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/62a6ea5b321404a711cb17b5/mVoRw-UkcCO7clqYPjqjb.gif"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.20086.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "62a6ea5b321404a711cb17b5",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/gz0LpMPYgrQGm12sQkaQY.png",
+   "fullname": "Jennifer D'Souza",
+   "name": "jdsouza",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 2,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "6747514b0a9564189ae81ae0",
+   "name": "SciKnowOrg",
+   "fullname": "Scientific Knowledge Organization",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/62a6ea5b321404a711cb17b5/wUv2FmvDm25Xvf1yuwoSG.jpeg"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.18270",
+   "authors": [
+    {
+     "_id": "6b2145d0389bf411fa4c63b7",
+     "name": "Gianluca Giuliani",
+     "hidden": false
+    },
+    {
+     "_id": "6b2145d0389bf411fa4c63b8",
+     "name": "Niccolò Biondi",
+     "hidden": false
+    }
+   ],
+   "publishedAt": "2026-12-11T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "Continual Facial Deepfake Detection Using Relative Representations",
+   "submittedOnDailyBy": {
+    "_id": "669edb04cd29e1b976a64c73",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/669edb04cd29e1b976a64c73/coTTDl4pBCNOr8sXvIkkr.jpeg",
+    "isPro": false,
+    "fullname": "Niccolò Biondi",
+    "user": "NiccoBiondi",
+    "type": "user",
+    "name": "NiccoBiondi"
+   },
+   "summary": "Facial deepfake detection is increasingly challenged by the rapid emergence of new generative models, whose artifacts may differ substantially from those observed during training. While existing detectors often achieve strong closed-set performance, adapting them to new forgery domains can cause catastrophic forgetting. In this work, we formulate facial image deepfake detection as a dataset-incremental learning problem, where the binary task remains fixed but the fake distribution changes over time, and previous synthetic samples are not stored or replayed. We propose CFD-RR, a Continual Facial Deepfake detection approach based on Relative Representations. CFD-RR keeps the backbone frozen, selects a fixed set of real facial anchors, and represents each image through its similarities to these anchors, enabling lightweight updates in which only a compact classifier is trained across sequential domains. We evaluate CFD-RR on HQFD, a novel facial deepfake benchmark, and on the established CDDB benchmark. Results show that CFD-RR achieves strong final AUC, reduces forgetting, and improves forward transfer compared with representative continual-learning baselines. Code at https://niccobiondi.github.io/projects/cfd-rr.",
+   "upvotes": 0,
+   "discussionId": "6b2145d1389bf411fa4c63bc",
+   "organization": {
+    "_id": "647ef9ce45baf21ad707cc59",
+    "name": "MHUGLab",
+    "fullname": "Multimedia and Human Understanding Group",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/647ef81a45baf21ad707bfb1/VfcRM08QNOTXAqIUcf-WO.png"
+   }
+  },
+  "publishedAt": "2026-12-10T19:00:00.000Z",
+  "title": "Continual Facial Deepfake Detection Using Relative Representations",
+  "summary": "Facial deepfake detection is increasingly challenged by the rapid emergence of new generative models, whose artifacts may differ substantially from those observed during training. While existing detectors often achieve strong closed-set performance, adapting them to new forgery domains can cause catastrophic forgetting. In this work, we formulate facial image deepfake detection as a dataset-incremental learning problem, where the binary task remains fixed but the fake distribution changes over time, and previous synthetic samples are not stored or replayed. We propose CFD-RR, a Continual Facial Deepfake detection approach based on Relative Representations. CFD-RR keeps the backbone frozen, selects a fixed set of real facial anchors, and represents each image through its similarities to these anchors, enabling lightweight updates in which only a compact classifier is trained across sequential domains. We evaluate CFD-RR on HQFD, a novel facial deepfake benchmark, and on the established CDDB benchmark. Results show that CFD-RR achieves strong final AUC, reduces forgetting, and improves forward transfer compared with representative continual-learning baselines. Code at https://niccobiondi.github.io/projects/cfd-rr.",
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.18270.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "669edb04cd29e1b976a64c73",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/669edb04cd29e1b976a64c73/coTTDl4pBCNOr8sXvIkkr.jpeg",
+   "fullname": "Niccolò Biondi",
+   "name": "NiccoBiondi",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 12,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "647ef9ce45baf21ad707cc59",
+   "name": "MHUGLab",
+   "fullname": "Multimedia and Human Understanding Group",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/647ef81a45baf21ad707bfb1/VfcRM08QNOTXAqIUcf-WO.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2607.27955",
+   "authors": [
+    {
+     "_id": "6b212f07a352d2812d8a23fd",
+     "name": "Jennifer D'Souza",
+     "hidden": false
+    },
+    {
+     "_id": "6b212f07a352d2812d8a23fe",
+     "name": "Sameer Sadruddin",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/62a6ea5b321404a711cb17b5/ipUcviTKRH3R3naUitC1L.gif"
+   ],
+   "publishedAt": "2026-12-12T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "SciSchema.org: A Multidisciplinary Collection of Schemas for Structured Scientific Process Descriptions",
+   "submittedOnDailyBy": {
+    "_id": "62a6ea5b321404a711cb17b5",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/gz0LpMPYgrQGm12sQkaQY.png",
+    "isPro": false,
+    "fullname": "Jennifer D'Souza",
+    "user": "jdsouza",
+    "type": "user",
+    "name": "jdsouza"
+   },
+   "summary": "Scientific processes are often described in heterogeneous article discourse, with details needed for comparison, reproducibility, reuse, and automation dispersed across prose, tables, figures, protocols, and supplementary files. We present SciSchema.org, a multidisciplinary collection of 16 expert-annotated schemas spanning Biology & Biotechnology, Materials & Chemistry, Imaging & Measurement, Physics, and Psychology. Each schema defines reusable fields for describing process instances, including inputs, outputs, materials, instruments or software, parameters, conditions, procedural steps, measurements, and provenance-related information. The schemas were created through a human-in-the-loop schema-mining workflow in which large language models generated candidate structures from process specifications, scientific articles, and expert feedback, followed by domain-expert construction of final master schemas. The dataset contains these expert-curated schemas in JSON Schema and SHACL formats, intermediate model-generated schemas, expert-feedback records, source-paper metadata, community-development materials, and analysis scripts. Technical validation assessed schema structure, development provenance, expert review, and syntactic conformance. The schemas support the extraction and structured representation of scientific process descriptions from publications, the enrichment of research-data records with process-specific metadata, and the publication of machine-readable process instances for computational retrieval and cross-study comparison.",
+   "upvotes": 1,
+   "discussionId": "6b212f08a352d2812d8a2417",
+   "projectPage": "https://scischema.org/",
+   "githubRepo": "https://github.com/scischema/awesome-machine-actionable-science",
+   "githubRepoAddedBy": "user",
+   "githubStars": 0,
+   "organization": {
+    "_id": "6747514b0a9564189ae81ae0",
+    "name": "SciKnowOrg",
+    "fullname": "Scientific Knowledge Organization",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/62a6ea5b321404a711cb17b5/wUv2FmvDm25Xvf1yuwoSG.jpeg"
+   }
+  },
+  "publishedAt": "2026-12-11T19:00:00.000Z",
+  "title": "SciSchema.org: A Multidisciplinary Collection of Schemas for Structured Scientific Process Descriptions",
+  "summary": "Scientific processes are often described in heterogeneous article discourse, with details needed for comparison, reproducibility, reuse, and automation dispersed across prose, tables, figures, protocols, and supplementary files. We present SciSchema.org, a multidisciplinary collection of 16 expert-annotated schemas spanning Biology & Biotechnology, Materials & Chemistry, Imaging & Measurement, Physics, and Psychology. Each schema defines reusable fields for describing process instances, including inputs, outputs, materials, instruments or software, parameters, conditions, procedural steps, measurements, and provenance-related information. The schemas were created through a human-in-the-loop schema-mining workflow in which large language models generated candidate structures from process specifications, scientific articles, and expert feedback, followed by domain-expert construction of final master schemas. The dataset contains these expert-curated schemas in JSON Schema and SHACL formats, intermediate model-generated schemas, expert-feedback records, source-paper metadata, community-development materials, and analysis scripts. Technical validation assessed schema structure, development provenance, expert review, and syntactic conformance. The schemas support the extraction and structured representation of scientific process descriptions from publications, the enrichment of research-data records with process-specific metadata, and the publication of machine-readable process instances for computational retrieval and cross-study comparison.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/62a6ea5b321404a711cb17b5/ipUcviTKRH3R3naUitC1L.gif"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2607.27955.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "62a6ea5b321404a711cb17b5",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/gz0LpMPYgrQGm12sQkaQY.png",
+   "fullname": "Jennifer D'Souza",
+   "name": "jdsouza",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 2,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "6747514b0a9564189ae81ae0",
+   "name": "SciKnowOrg",
+   "fullname": "Scientific Knowledge Organization",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/62a6ea5b321404a711cb17b5/wUv2FmvDm25Xvf1yuwoSG.jpeg"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.21959",
+   "authors": [
+    {
+     "_id": "6b21309aa352d2812d8a242f",
+     "name": "Xiaofeng Shi",
+     "hidden": false
+    },
+    {
+     "_id": "6b21309aa352d2812d8a2430",
+     "name": "Qian Kou",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/642f6c64f945a8a5c9ee5b5d/un8e0-EZEZhxDwrTlHuq2.mp4"
+   ],
+   "publishedAt": "2026-12-14T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "Auditing Rank-Based Evaluation with Finite Reference Banks",
+   "submittedOnDailyBy": {
+    "_id": "642f6c64f945a8a5c9ee5b5d",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/642f6c64f945a8a5c9ee5b5d/VSE1-89wT9uKSLPyqKqBW.png",
+    "isPro": false,
+    "fullname": "Xiaofeng Shi",
+    "user": "XiaofengAlg",
+    "type": "user",
+    "name": "XiaofengAlg"
+   },
+   "summary": "When spatial support is sparse, a rank test can lose precisely the cases a calibrated alternative would reject. We audit an earthquake test that fits and scores the same simulated catalogs and drops observed events outside their support. With 10,000 reference catalogs per day in California, the test returned no verdict for 11 of 980 simulated targets. It passed 874 cases and leave-one-out passed 876, with 64 reversals among the 969 valid pairs. On identical draws from a neural point process, refining the grid raised invalidity from 1 to 250 of 3,988 targets. These 250 accounted for 207 of 216 leave-one-out rejections under the null. We derive a condition placing unsupported catalogs in the lowest ranks, a proportional limit and a support diagnostic for exchangeable catalogs. In anomaly detection and posterior inference, we use the same rank symmetry criterion to isolate effects of fitting, query composition and input standardization. We release code and panels for auditing coverage and paired decisions.",
+   "upvotes": 0,
+   "discussionId": "6b21309ba352d2812d8a2432",
+   "projectPage": "https://xiaofengshi.github.io/finiterank/",
+   "githubRepo": "https://github.com/xiaofengShi/finiterank",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "An earthquake rank test is audited for unsupported catalogs, revealing invalidity from sparse spatial support and grid refinement, with a derived support diagnostic and applications to anomaly detection and posterior inference.",
+   "ai_keywords": [
+    "neural point process"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 0
+  },
+  "publishedAt": "2026-12-13T19:00:00.000Z",
+  "title": "Auditing Rank-Based Evaluation with Finite Reference Banks",
+  "summary": "When spatial support is sparse, a rank test can lose precisely the cases a calibrated alternative would reject. We audit an earthquake test that fits and scores the same simulated catalogs and drops observed events outside their support. With 10,000 reference catalogs per day in California, the test returned no verdict for 11 of 980 simulated targets. It passed 874 cases and leave-one-out passed 876, with 64 reversals among the 969 valid pairs. On identical draws from a neural point process, refining the grid raised invalidity from 1 to 250 of 3,988 targets. These 250 accounted for 207 of 216 leave-one-out rejections under the null. We derive a condition placing unsupported catalogs in the lowest ranks, a proportional limit and a support diagnostic for exchangeable catalogs. In anomaly detection and posterior inference, we use the same rank symmetry criterion to isolate effects of fitting, query composition and input standardization. We release code and panels for auditing coverage and paired decisions.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/642f6c64f945a8a5c9ee5b5d/un8e0-EZEZhxDwrTlHuq2.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.21959.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "642f6c64f945a8a5c9ee5b5d",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/642f6c64f945a8a5c9ee5b5d/VSE1-89wT9uKSLPyqKqBW.png",
+   "fullname": "Xiaofeng Shi",
+   "name": "XiaofengAlg",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 19,
+   "isUserFollowing": false
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.21727",
+   "authors": [
+    {
+     "_id": "6b213918389bf411fa4c6373",
+     "name": "Yixuan Li",
+     "hidden": false
+    },
+    {
+     "_id": "6b213918389bf411fa4c6374",
+     "name": "Guangzhi Sun",
+     "hidden": false
+    }
+   ],
+   "publishedAt": "2026-12-14T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "Dual Stream Visual Perception for High-Frame-Rate Video Understanding",
+   "submittedOnDailyBy": {
+    "_id": "658404683925d68d7c604f6d",
+    "avatarUrl": "/avatars/658404683925d68d7c604f6d.svg",
+    "isPro": false,
+    "fullname": "Yixuan Li",
+    "user": "DragonAura",
+    "type": "user",
+    "name": "DragonAura"
+   },
+   "summary": "Mainstream Video Large Language Models (Video-LLMs) rely on a single static image-semantic visual encoder paired with sparse frame sampling. While effective for general scene comprehension, this single-stream paradigm fundamentally struggles with high-frame-rate video understanding: static semantic encoders lack native temporal modeling and remain insensitive to rapid, fine-grained variations even with denser sampling, whereas native video encoders capture continuous dynamics but lack high-level semantic representations. In contrast, the human visual system naturally resolves this tension through two complementary pathways: the ventral pathway for semantic recognition and the dorsal pathway for motion and action perception. Inspired by this biological mechanism, we propose Dual Stream Visual Perception for Video-LLMs, which complements the low-frame-rate semantic ventral stream with a high-frame-rate dorsal stream that captures fine-grained motion and lip dynamics, interleaving both streams along the temporal axis. Extensive experiments demonstrate that our framework achieves mutual reinforcement across general video comprehension, fine-grained action recognition, and lip reading, while exhibiting functional specialization and cooperative behaviors that closely mirror the human visual system.",
+   "upvotes": 1,
+   "discussionId": "6b213919389bf411fa4c6377",
+   "ai_summary": "A dual-stream visual perception framework for Video-LLMs, inspired by ventral and dorsal pathways, interleaves low-frame-rate semantic and high-frame-rate motion streams to improve video comprehension, action recognition, and lip reading.",
+   "ai_keywords": [
+    "Video Large Language Models (Video-LLMs)",
+    "image-semantic visual encoder",
+    "sparse frame sampling",
+    "single-stream paradigm",
+    "high-frame-rate video understanding",
+    "static semantic encoders",
+    "native temporal modeling",
+    "native video encoders",
+    "high-level semantic representations",
+    "ventral pathway",
+    "dorsal pathway",
+    "motion and action perception",
+    "Dual Stream Visual Perception",
+    "low-frame-rate semantic ventral stream",
+    "high-frame-rate dorsal stream",
+    "fine-grained motion",
+    "lip dynamics",
+    "interleaving streams along temporal axis",
+    "general video comprehension",
+    "fine-grained action recognition",
+    "lip reading"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "organization": {
+    "_id": "65491a34881c606f407d8329",
+    "name": "tsinghua-ee",
+    "fullname": "Electronic Engineering @Tsinghua University",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/5dfcb1aada6d0311fd3d5448/DcgKqj0AnfPAIedoLdSKY.png"
+   }
+  },
+  "publishedAt": "2026-12-13T19:00:00.000Z",
+  "title": "Dual Stream Visual Perception for High-Frame-Rate Video Understanding",
+  "summary": "Mainstream Video Large Language Models (Video-LLMs) rely on a single static image-semantic visual encoder paired with sparse frame sampling. While effective for general scene comprehension, this single-stream paradigm fundamentally struggles with high-frame-rate video understanding: static semantic encoders lack native temporal modeling and remain insensitive to rapid, fine-grained variations even with denser sampling, whereas native video encoders capture continuous dynamics but lack high-level semantic representations. In contrast, the human visual system naturally resolves this tension through two complementary pathways: the ventral pathway for semantic recognition and the dorsal pathway for motion and action perception. Inspired by this biological mechanism, we propose Dual Stream Visual Perception for Video-LLMs, which complements the low-frame-rate semantic ventral stream with a high-frame-rate dorsal stream that captures fine-grained motion and lip dynamics, interleaving both streams along the temporal axis. Extensive experiments demonstrate that our framework achieves mutual reinforcement across general video comprehension, fine-grained action recognition, and lip reading, while exhibiting functional specialization and cooperative behaviors that closely mirror the human visual system.",
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.21727.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "658404683925d68d7c604f6d",
+   "avatarUrl": "/avatars/658404683925d68d7c604f6d.svg",
+   "fullname": "Yixuan Li",
+   "name": "DragonAura",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 0,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "65491a34881c606f407d8329",
+   "name": "tsinghua-ee",
+   "fullname": "Electronic Engineering @Tsinghua University",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/5dfcb1aada6d0311fd3d5448/DcgKqj0AnfPAIedoLdSKY.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.22942",
+   "authors": [
+    {
+     "_id": "6b210b0071b028f2e71763c5",
+     "name": "Jini Yang",
+     "hidden": false
+    },
+    {
+     "_id": "6b210b0071b028f2e71763c6",
+     "name": "Chenglin Cui",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/67b54163c40b5b496bc3ded0/5J0pu6VVFrrnVPBvhLP6U.mp4"
+   ],
+   "publishedAt": "2026-12-14T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "Track Action Model: Repurposing a 3D Point Tracker as a Generalizable Manipulation Policy",
+   "submittedOnDailyBy": {
+    "_id": "67b54163c40b5b496bc3ded0",
+    "avatarUrl": "/avatars/67b54163c40b5b496bc3ded0.svg",
+    "isPro": true,
+    "fullname": "Jini Yang",
+    "user": "jini-yang",
+    "type": "user",
+    "name": "jini-yang"
+   },
+   "summary": "We present Track Action Model (TAM), which repurposes a pretrained video-diffusion 3D point tracker into a manipulation policy. From a single RGB-D observation and an instruction, TAM forecasts dense 3D scene motion anchored to the initial scene, and its action head reads these motion latents at task-relevant points to predict a complete sequence of robot poses and gripper commands. Trained only on synthetic data, TAM transfers zero-shot to real-world tasks with occlusion, distractors, and pouring, outperforming a video-generation pipeline and a simulation-trained VLM-based policy. With ten demonstrations, it learns new tasks and adapts to layouts where all baselines fail. Keeping dense track supervision during action learning improves both forecasting accuracy and task success.",
+   "upvotes": 23,
+   "discussionId": "6b210b0071b028f2e71763c9",
+   "projectPage": "https://cvlab-kaist.github.io/TAM",
+   "githubRepo": "https://github.com/cvlab-kaist/TAM",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "A pretrained video-diffusion 3D point tracker is repurposed as a manipulation policy that forecasts dense 3D scene motion and predicts robot actions, enabling zero-shot real-world transfer and adaptation from few demonstrations.",
+   "ai_keywords": [
+    "Track Action Model",
+    "video-diffusion",
+    "3D point tracker",
+    "manipulation policy",
+    "RGB-D observation",
+    "dense 3D scene motion",
+    "motion latents",
+    "action head",
+    "robot poses",
+    "gripper commands",
+    "zero-shot transfer",
+    "video-generation pipeline",
+    "VLM-based policy",
+    "dense track supervision",
+    "action learning"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 4,
+   "organization": {
+    "_id": "6475760c33192631bad2bb38",
+    "name": "kaist-ai",
+    "fullname": "KAIST AI",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/6469949654873f0043b09c22/aaZFiyXe1qR-Dmy_xq67m.png"
+   }
+  },
+  "publishedAt": "2026-12-13T19:00:00.000Z",
+  "title": "Track Action Model: Repurposing a 3D Point Tracker as a Generalizable Manipulation Policy",
+  "summary": "We present Track Action Model (TAM), which repurposes a pretrained video-diffusion 3D point tracker into a manipulation policy. From a single RGB-D observation and an instruction, TAM forecasts dense 3D scene motion anchored to the initial scene, and its action head reads these motion latents at task-relevant points to predict a complete sequence of robot poses and gripper commands. Trained only on synthetic data, TAM transfers zero-shot to real-world tasks with occlusion, distractors, and pouring, outperforming a video-generation pipeline and a simulation-trained VLM-based policy. With ten demonstrations, it learns new tasks and adapts to layouts where all baselines fail. Keeping dense track supervision during action learning improves both forecasting accuracy and task success.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/67b54163c40b5b496bc3ded0/5J0pu6VVFrrnVPBvhLP6U.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.22942.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "67b54163c40b5b496bc3ded0",
+   "avatarUrl": "/avatars/67b54163c40b5b496bc3ded0.svg",
+   "fullname": "Jini Yang",
+   "name": "jini-yang",
+   "type": "user",
+   "isPro": true,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 1,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "6475760c33192631bad2bb38",
+   "name": "kaist-ai",
+   "fullname": "KAIST AI",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/6469949654873f0043b09c22/aaZFiyXe1qR-Dmy_xq67m.png"
+  },
+  "isAuthorParticipating": false
+ },
+ {
+  "paper": {
+   "id": "2612.18693",
+   "authors": [
+    {
+     "_id": "6b1f77da2fb0adcb368a1f64",
+     "user": {
+      "_id": "665f4528e823e776bce8bff7",
+      "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/665f4528e823e776bce8bff7/f2xRujk5o3W7JJ7I_smnl.jpeg",
+      "isPro": false,
+      "fullname": "Youngbeom Yoo",
+      "user": "yyb8552",
+      "type": "user",
+      "name": "yyb8552"
+     },
+     "name": "Youngbeom Yoo",
+     "status": "claimed_verified",
+     "statusLastChangedAt": "2026-12-14T16:45:03.661Z",
+     "hidden": false
+    },
+    {
+     "_id": "6b1f77da2fb0adcb368a1f65",
+     "name": "Seoung Wug Oh",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/665f4528e823e776bce8bff7/wLOdXFTbOTvfSuTYqB3md.mp4"
+   ],
+   "publishedAt": "2026-12-11T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-15T00:00:00.000Z",
+   "title": "LiveSpace: Online Spatial Memory and Real-Time Reasoning for Streaming Spatial Intelligence",
+   "submittedOnDailyBy": {
+    "_id": "665f4528e823e776bce8bff7",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/665f4528e823e776bce8bff7/f2xRujk5o3W7JJ7I_smnl.jpeg",
+    "isPro": false,
+    "fullname": "Youngbeom Yoo",
+    "user": "yyb8552",
+    "type": "user",
+    "name": "yyb8552"
+   },
+   "summary": "Wearable assistants and embodied robots must answer spatial questions from continuous video streams, including questions about objects and places no longer in view. Processing the entire observation history for each query is impractical, while uniform frame sampling may miss relevant observations. Moreover, retrieving visual evidence alone may not provide the persistent spatial information needed to reason across time and changing viewpoints. We present LiveSpace, a training-free framework that combines online spatial memory construction with query-aware reasoning. As video arrives, LiveSpace uses monocular geometry and object detection to incrementally build a spatial memory of persistent 3D object instances, their spatial histories, and camera trajectories, alongside a temporal index of scene observations. At query time, a plan-retrieve-answer procedure identifies the evidence required by each question, retrieves relevant temporal windows and spatial memory readouts, and assembles them into a compact context for a frozen MLLM under a bounded answering-input budget. Experiments on UCS-Bench and OVO-S-Bench show that LiveSpace improves accuracy over uniform frame sampling with the same frozen MLLM, while supporting online memory construction at the incoming stream rate and low-latency responses. Further analyses show that temporal evidence retrieval and persistent spatial memory provide complementary benefits for spatial reasoning.",
+   "upvotes": 14,
+   "discussionId": "6b1f77da2fb0adcb368a1f67",
+   "projectPage": "https://youngbeomyoo.github.io/LiveSpace/",
+   "githubRepo": "https://github.com/YoungbeomYoo/LiveSpace",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "LiveSpace is a training-free framework that incrementally builds online spatial memory from continuous video and uses query-aware plan-retrieve-answer with a frozen MLLM to answer spatial questions accurately and with low latency.",
+   "ai_keywords": [
+    "training-free framework",
+    "online spatial memory construction",
+    "query-aware reasoning",
+    "monocular geometry",
+    "object detection",
+    "persistent 3D object instances",
+    "spatial histories",
+    "camera trajectories",
+    "temporal index",
+    "plan-retrieve-answer",
+    "frozen MLLM",
+    "bounded answering-input budget",
+    "uniform frame sampling",
+    "temporal evidence retrieval",
+    "persistent spatial memory",
+    "spatial reasoning"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 5
+  },
+  "publishedAt": "2026-12-10T19:00:00.000Z",
+  "title": "LiveSpace: Online Spatial Memory and Real-Time Reasoning for Streaming Spatial Intelligence",
+  "summary": "Wearable assistants and embodied robots must answer spatial questions from continuous video streams, including questions about objects and places no longer in view. Processing the entire observation history for each query is impractical, while uniform frame sampling may miss relevant observations. Moreover, retrieving visual evidence alone may not provide the persistent spatial information needed to reason across time and changing viewpoints. We present LiveSpace, a training-free framework that combines online spatial memory construction with query-aware reasoning. As video arrives, LiveSpace uses monocular geometry and object detection to incrementally build a spatial memory of persistent 3D object instances, their spatial histories, and camera trajectories, alongside a temporal index of scene observations. At query time, a plan-retrieve-answer procedure identifies the evidence required by each question, retrieves relevant temporal windows and spatial memory readouts, and assembles them into a compact context for a frozen MLLM under a bounded answering-input budget. Experiments on UCS-Bench and OVO-S-Bench show that LiveSpace improves accuracy over uniform frame sampling with the same frozen MLLM, while supporting online memory construction at the incoming stream rate and low-latency responses. Further analyses show that temporal evidence retrieval and persistent spatial memory provide complementary benefits for spatial reasoning.",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/665f4528e823e776bce8bff7/wLOdXFTbOTvfSuTYqB3md.mp4"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.18693.png",
+  "numComments": 1,
+  "submittedBy": {
+   "_id": "665f4528e823e776bce8bff7",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/665f4528e823e776bce8bff7/f2xRujk5o3W7JJ7I_smnl.jpeg",
+   "fullname": "Youngbeom Yoo",
+   "name": "yyb8552",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 4,
+   "isUserFollowing": false
+  },
+  "isAuthorParticipating": true
+ },
+ {
+  "paper": {
+   "id": "2612.09231",
+   "authors": [
+    {
+     "_id": "6b1876d7e7297d64182f9d3b",
+     "user": {
+      "_id": "6341284106a304bdc42c5e30",
+      "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/6341284106a304bdc42c5e30/vQkaIRLcmFBI4zQ2yzoPK.jpeg",
+      "isPro": false,
+      "fullname": "Jason Toskov",
+      "user": "Jason-Toskov",
+      "type": "user",
+      "name": "Jason-Toskov"
+     },
+     "name": "Jason Toskov",
+     "status": "claimed_verified",
+     "statusLastChangedAt": "2026-12-09T00:45:04.994Z",
+     "hidden": false
+    },
+    {
+     "_id": "6b1876d7e7297d64182f9d3c",
+     "user": {
+      "_id": "64878cc1a43215efe49bfd1c",
+      "avatarUrl": "/avatars/64878cc1a43215efe49bfd1c.svg",
+      "isPro": false,
+      "fullname": "Oriol Barbany",
+      "user": "barbany",
+      "type": "user",
+      "name": "barbany"
+     },
+     "name": "Oriol Barbany",
+     "status": "claimed_verified",
+     "statusLastChangedAt": "2026-12-14T00:45:04.188Z",
+     "hidden": false
+    }
+   ],
+   "mediaUrls": [
+    "https://cdn-uploads.huggingface.co/production/uploads/6341284106a304bdc42c5e30/iqw7c_M4OCZxjnI9LeAyE.gif"
+   ],
+   "publishedAt": "2026-12-05T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-11T00:00:00.000Z",
+   "title": "OmniDiMM: Bridging 1D, 2D, and 3D with Any-to-Any Multimodal Modeling",
+   "submittedOnDailyBy": {
+    "_id": "6341284106a304bdc42c5e30",
+    "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/6341284106a304bdc42c5e30/vQkaIRLcmFBI4zQ2yzoPK.jpeg",
+    "isPro": false,
+    "fullname": "Jason Toskov",
+    "user": "Jason-Toskov",
+    "type": "user",
+    "name": "Jason-Toskov"
+   },
+   "summary": "The physical world is spatially three-dimensional, yet existing large-scale multimodal models are often built mostly around 1D, 2D and 2.5D modalities. To move toward a more complete and actionable understanding of physical reality, methods that natively model and generate across 1D, 2D, and 3D modalities are desirable. We present OmniDiMM, an any-to-any foundation model trained on diverse 3D including meshes, Gaussian splats, voxels, and NeRFs; 2D such as images; and 1D modalities like text. We develop tokenizers for diverse 3D modalities, such as triplanes of NeRF weights, UDFs, and 3DGS, that convert them into discrete tokens, which enables multimodal masked modeling for joint training. Out of the box, OmniDiMM can directly perform standard tasks such as novel-view image synthesis and 3D generation from images, where it matches or outperforms existing specialized methods. As an any-to-any model, it can also convert between different 3D representations, such as NeRF weights and UDFs, and generate various 3D modalities from 2D inputs, including DINOv2 features and surface normals. Joint training across 3D modalities also leads to improved transfer performance on downstream tasks such as grasping, classification, and object pose prediction. We scale to 1T tokens across 1M objects and a 1B-parameter model. Pretrained models, training code, and the multimodal dataset are available on the project page at https://omnidimm.epfl.ch/",
+   "upvotes": 4,
+   "discussionId": "6b1876d7e7297d64182f9d48",
+   "projectPage": "https://omnidimm.epfl.ch/",
+   "githubRepo": "https://github.com/EPFL-VILAB/omnidimm",
+   "githubRepoAddedBy": "user",
+   "githubStars": 7,
+   "organization": {
+    "_id": "624dc4110ce29222ad66abab",
+    "name": "EPFL-VILAB",
+    "fullname": "EPFL VILAB",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/noauth/WoM_Px84XpJiAU3K51Vxq.png"
+   }
+  },
+  "publishedAt": "2026-12-04T19:00:00.000Z",
+  "title": "OmniDiMM: Bridging 1D, 2D, and 3D with Any-to-Any Multimodal Modeling",
+  "summary": "The physical world is spatially three-dimensional, yet existing large-scale multimodal models are often built mostly around 1D, 2D and 2.5D modalities. To move toward a more complete and actionable understanding of physical reality, methods that natively model and generate across 1D, 2D, and 3D modalities are desirable. We present OmniDiMM, an any-to-any foundation model trained on diverse 3D including meshes, Gaussian splats, voxels, and NeRFs; 2D such as images; and 1D modalities like text. We develop tokenizers for diverse 3D modalities, such as triplanes of NeRF weights, UDFs, and 3DGS, that convert them into discrete tokens, which enables multimodal masked modeling for joint training. Out of the box, OmniDiMM can directly perform standard tasks such as novel-view image synthesis and 3D generation from images, where it matches or outperforms existing specialized methods. As an any-to-any model, it can also convert between different 3D representations, such as NeRF weights and UDFs, and generate various 3D modalities from 2D inputs, including DINOv2 features and surface normals. Joint training across 3D modalities also leads to improved transfer performance on downstream tasks such as grasping, classification, and object pose prediction. We scale to 1T tokens across 1M objects and a 1B-parameter model. Pretrained models, training code, and the multimodal dataset are available on the project page at https://omnidimm.epfl.ch/",
+  "mediaUrls": [
+   "https://cdn-uploads.huggingface.co/production/uploads/6341284106a304bdc42c5e30/iqw7c_M4OCZxjnI9LeAyE.gif"
+  ],
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.09231.png",
+  "numComments": 2,
+  "submittedBy": {
+   "_id": "6341284106a304bdc42c5e30",
+   "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/6341284106a304bdc42c5e30/vQkaIRLcmFBI4zQ2yzoPK.jpeg",
+   "fullname": "Jason Toskov",
+   "name": "Jason-Toskov",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 1,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "624dc4110ce29222ad66abab",
+   "name": "EPFL-VILAB",
+   "fullname": "EPFL VILAB",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/noauth/WoM_Px84XpJiAU3K51Vxq.png"
+  },
+  "isAuthorParticipating": true
+ },
+ {
+  "paper": {
+   "id": "2612.08451",
+   "authors": [
+    {
+     "_id": "6b1c4eba2fb0adcb368a10fd",
+     "name": "Hongjun Liu",
+     "hidden": false
+    },
+    {
+     "_id": "6b1c4eba2fb0adcb368a10fe",
+     "name": "Shuyu Chen",
+     "hidden": false
+    }
+   ],
+   "publishedAt": "2026-12-05T00:00:00.000Z",
+   "submittedOnDailyAt": "2026-12-11T00:00:00.000Z",
+   "title": "EffiMem: Efficient Multimodal Agent Memory through Joint Fidelity and Cache Optimization",
+   "submittedOnDailyBy": {
+    "_id": "646474126d621be0dd08d6d4",
+    "avatarUrl": "/avatars/646474126d621be0dd08d6d4.svg",
+    "isPro": false,
+    "fullname": "Liu Hongjun",
+    "user": "Jan150000",
+    "type": "user",
+    "name": "Jan150000"
+   },
+   "summary": "Multimodal agents rely on historical visual observations to support long-horizon decisions, yet retaining such evidence incurs growing context, key-value (KV) cache, and execution costs. Effective memory management must preserve decision-relevant information at appropriate fidelity while accounting for the cost of updating cached history. We introduce EffiMem, a framework that integrates compression-conditioned visual adaptation, loss-guided memory allocation, and cache-aware execution. EffiMem supports multiple historical representation levels, jointly optimizes memory fidelity and rewrite boundaries according to predicted decision loss and serving cost, and consolidates memory updates through shared suffix reconstruction. Across AndroTMem-Bench and MMLongBench-Doc, our fixed-batch memory controller matches or improves upon performance using the full history while reducing execution time by 61-87%, with additional savings in resident KV usage and uncached computation. Joint planning further reduces historical memory tokens by 50.2% and uncached computation by 57.1% relative to fixed-batch control, with comparable GUI completion. Our results establish that jointly optimizing memory fidelity and cache-aware execution is an effective approach to reducing the cost of long-horizon multimodal agents while preserving task performance.",
+   "upvotes": 4,
+   "discussionId": "6b1c4eba2fb0adcb368a1102",
+   "projectPage": "https://holayan.github.io/EffiMem_Code/",
+   "githubRepo": "https://github.com/HolaYan/EffiMem_Code",
+   "githubRepoAddedBy": "user",
+   "ai_summary": "EffiMem reduces the cost of long-horizon multimodal agents by jointly optimizing compressed visual memory fidelity and cache-aware execution while preserving task performance.",
+   "ai_keywords": [
+    "multimodal agents",
+    "historical visual observations",
+    "long-horizon decisions",
+    "key-value (KV) cache",
+    "memory management",
+    "compression-conditioned visual adaptation",
+    "loss-guided memory allocation",
+    "cache-aware execution",
+    "historical representation levels",
+    "memory fidelity",
+    "rewrite boundaries",
+    "predicted decision loss",
+    "serving cost",
+    "shared suffix reconstruction",
+    "fixed-batch memory controller",
+    "resident KV usage",
+    "uncached computation",
+    "joint planning"
+   ],
+   "ai_summary_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+   "githubStars": 1,
+   "organization": {
+    "_id": "691d8e884bbe8df0d99462e2",
+    "name": "newyorkuniversity",
+    "fullname": "New York University",
+    "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/68e396f2b5bb631e9b2fac9a/orNHmPzOQf2_F5UgXPsu5.png"
+   }
+  },
+  "publishedAt": "2026-12-04T19:00:00.000Z",
+  "title": "EffiMem: Efficient Multimodal Agent Memory through Joint Fidelity and Cache Optimization",
+  "summary": "Multimodal agents rely on historical visual observations to support long-horizon decisions, yet retaining such evidence incurs growing context, key-value (KV) cache, and execution costs. Effective memory management must preserve decision-relevant information at appropriate fidelity while accounting for the cost of updating cached history. We introduce EffiMem, a framework that integrates compression-conditioned visual adaptation, loss-guided memory allocation, and cache-aware execution. EffiMem supports multiple historical representation levels, jointly optimizes memory fidelity and rewrite boundaries according to predicted decision loss and serving cost, and consolidates memory updates through shared suffix reconstruction. Across AndroTMem-Bench and MMLongBench-Doc, our fixed-batch memory controller matches or improves upon performance using the full history while reducing execution time by 61-87%, with additional savings in resident KV usage and uncached computation. Joint planning further reduces historical memory tokens by 50.2% and uncached computation by 57.1% relative to fixed-batch control, with comparable GUI completion. Our results establish that jointly optimizing memory fidelity and cache-aware execution is an effective approach to reducing the cost of long-horizon multimodal agents while preserving task performance.",
+  "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2612.08451.png",
+  "numComments": 2,
+  "submittedBy": {
+   "_id": "646474126d621be0dd08d6d4",
+   "avatarUrl": "/avatars/646474126d621be0dd08d6d4.svg",
+   "fullname": "Liu Hongjun",
+   "name": "Jan150000",
+   "type": "user",
+   "isPro": false,
+   "isHf": false,
+   "isHfAdmin": false,
+   "isMod": false,
+   "followerCount": 1,
+   "isUserFollowing": false
+  },
+  "organization": {
+   "_id": "691d8e884bbe8df0d99462e2",
+   "name": "newyorkuniversity",
+   "fullname": "New York University",
+   "avatar": "https://cdn-avatars.huggingface.co/v1/production/uploads/68e396f2b5bb631e9b2fac9a/orNHmPzOQf2_F5UgXPsu5.png"
+  },
+  "isAuthorParticipating": false
+ }
+]

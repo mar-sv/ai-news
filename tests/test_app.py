@@ -313,3 +313,25 @@ def test_the_run_record_holds_no_secrets(tmp_path):
     assert result.record_path is not None and result.record_path.parent == tmp_path / "records"
     text = result.record_path.read_text(encoding="utf-8")
     assert "sk-secret-123" not in text and "hunter2-secret" not in text
+
+
+def test_the_run_record_shows_paper_candidates_and_paper_picks(tmp_path):
+    from dataclasses import replace
+
+    path = tmp_path / "config.toml"
+    path.write_text("[candidates]\ncount = 1\npapers = 1\n[picks]\ncount = 1\npapers = 1\n", encoding="utf-8")
+    news = [make_item(title="News 1", url="https://a.com/1"), make_item(title="News 2", url="https://a.com/2")]
+    paper = replace(make_item(title="A paper", url="https://arxiv.org/abs/2612.00001", hours_ago=30), is_paper=True)
+    paper = replace(paper, engagement=40)
+
+    result = run(load_config(path, env_file=None), NOW, dry_run=True, sources=[FakeSource("HN", [*news, paper])])
+
+    record = read_record(result)
+    by_id = {s["id"]: s for s in record["stories"]}
+    paper_ids = [i for i, s in by_id.items() if s["is_paper"]]
+    assert len(paper_ids) == 1
+    assert by_id[paper_ids[0]]["paper_upvotes"] == 40
+    assert paper_ids[0] in record["candidates"]  # a low score, but a paper Candidate by upvotes
+    assert [p for p in record["picks"] if p["kind"] == "paper"] == [
+        {"story_id": paper_ids[0], "headline": "A paper", "blurb": None, "kind": "paper"}
+    ]

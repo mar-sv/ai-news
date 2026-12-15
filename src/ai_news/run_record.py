@@ -103,6 +103,8 @@ def _story(story: Story, *, seen: bool) -> dict[str, Any]:
         "authority": story.authority,
         "age_hours": story.age_hours,
         "seen": seen,
+        "is_paper": story.is_paper,
+        "paper_upvotes": story.paper_upvotes,
         "items": [_item(i, sim) for i, sim in zip(story.items, similarities, strict=False)],
     }
 

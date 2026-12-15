@@ -16,7 +16,12 @@ CARD = f"max-width:640px;background:#ffffff;border-radius:8px;{FONT};color:#1118
 
 
 def render(digest: Digest) -> str:
-    sections = [_header(digest), _picks(digest.big_stories, digest.picks), _footer(digest.footer)]
+    sections = [
+        _header(digest),
+        _picks(digest.big_stories, digest.picks),
+        _papers(digest.paper_picks),
+        _footer(digest.footer),
+    ]
     body = "\n".join(s for s in sections if s)
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -58,6 +63,17 @@ def _picks(big_stories: list[Pick], picks: list[Pick]) -> str:
     if not big_stories and not picks:
         return _row(f'<p style="margin:0;{MUTED}">No Picks today.</p>')
     return "\n".join([_pick(p, big=True) for p in big_stories] + [_pick(p) for p in picks])
+
+
+def _papers(paper_picks: list[Pick]) -> str:
+    """The Papers section; empty (omitted) when there are no Paper Picks."""
+    if not paper_picks:
+        return ""
+    heading = _row(
+        '<h2 style="margin:0;font-size:16px;text-transform:uppercase;letter-spacing:0.04em">Papers</h2>',
+        "padding-top:20px;border-top:1px solid #e5e7eb",
+    )
+    return "\n".join([heading] + [_pick(p) for p in paper_picks])
 
 
 def _pick(pick: Pick, big: bool = False) -> str:

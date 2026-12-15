@@ -11,8 +11,9 @@ Run once a day (cron at 06:00), it:
 2. groups Items about the same event into Stories (local CPU embeddings, no PyTorch);
 3. scores Stories by Distinct Sources, Authority and freshness;
 4. drops Seen Stories already sent in the last 14 days;
-5. asks Claude once, with your Profile (`profile.md`), to choose the Picks, write a headline and
-   blurb for each and flag Big Stories;
+5. asks Claude once, with your Profile (`profile.md`), to choose up to 7 Picks and up to 2 Paper
+   Picks (from Hugging Face Daily Papers Stories, in their own Papers section), write a headline
+   and blurb for each and flag Big Stories;
 6. emails the HTML Digest to you (or writes it to a file with `--dry-run`);
 7. remembers what was sent, and writes a run record for tuning.
 
@@ -21,8 +22,8 @@ Everything tunable is in `config.toml`. Secrets live in env vars or `.env`, neve
 ## Local dry run
 
 Needs [uv](https://docs.astral.sh/uv/). Python is pinned to 3.13 (`.python-version`): uv
-installs it for you. Don't move to a newer Python until `onnxruntime` (used by fastembed)
-ships wheels for it.
+installs it for you. `pyproject.toml` allows `>=3.12,<3.15`: don't move to a newer Python until
+`onnxruntime` (used by fastembed) ships wheels for it.
 
 ```sh
 uv sync
@@ -30,11 +31,15 @@ cp .env.example .env          # then fill in what you have; everything is option
 uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.html, send nothing
 ```
 
-- The first run downloads the embedding model (`BAAI/bge-small-en-v1.5`, tens of MB) to the
-  fastembed cache; later runs reuse it.
+- The first run downloads the embedding model (`BAAI/bge-small-en-v1.5`, tens of MB) to
+  `data/models/` (beside the database; set `[paths] model_cache` to move it); later runs reuse it.
 - `--dry-run` sends nothing and leaves Seen Stories untouched, so you can rerun it all day. It does
   record known Anthropic URLs (fetch state, not Digest state): the very first run, dry or not,
   records every current Anthropic post silently so the first Digest isn't flooded with old ones.
+  Posts first seen by a dry run are stored and still reach the next sent Digest.
+- Hugging Face Daily Papers needs no credentials (`[sources.hf_daily_papers]`). Its Items are
+  papers; the top 10 paper Stories by upvotes join the Candidates (`[candidates] papers`) and
+  Claude picks up to 2 Paper Picks (`[picks] papers`).
 - Without `ANTHROPIC_API_KEY`, or if the Claude call fails, Picks are the top Stories by score
   and the footer says so. Without Reddit credentials, Reddit is skipped and the footer says so.
 - Add `-v` for debug logging.
@@ -42,7 +47,7 @@ uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.
 ## Server deploy (Linux)
 
 1. Copy the project to the server, e.g. `/opt/ai-news` (git clone or `rsync`; leave out `.venv`,
-   `.env`, `data/`, `out/`, `runs/`).
+   `.env`, `data/`, `out/`, `runs/`, `logs/`).
 2. Install uv, then in the project directory:
 
    ```sh
@@ -53,7 +58,8 @@ uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.
 3. Fill in `.env` (see [Secrets](#secrets)), and in `config.toml`:
    - set `[email] recipient` to your address (sending fails without it);
    - replace `YOUR_REDDIT_USERNAME` in `[sources.reddit] user_agent` with your Reddit username.
-4. Check it end to end: `uv run ai-news --dry-run`, then once without `--dry-run` to see an email
+4. Check it end to end: `uv run ai-news --dry-run` (also downloads the embedding model to
+   `[paths] model_cache`, by default `data/models/`; the cron user must be able to write there), then once without `--dry-run` to see an email
    arrive.
 5. Add one cron line (`crontab -e`). cron's `PATH` is minimal, so give uv's full path
    (`which uv`), and `cd` first: `config.toml` and `.env` are read from the working directory.
@@ -67,7 +73,8 @@ uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.
    local time zone, and the Digest is dated by that local day.
 
 State all lives in the project directory: `data/ai-news.db` (SQLite: Seen Stories, known
-Anthropic URLs), `runs/` (run records) and `out/` (dry-run output). Back up `data/`.
+Anthropic posts), `data/models/` (embedding model cache, re-downloadable), `runs/` (run records)
+and `out/` (dry-run output). Back up `data/ai-news.db`.
 
 ### Exit codes
 
@@ -130,7 +137,8 @@ OAuth.
   Unrelated Items in one Story: raise the threshold. The same event split over several Stories:
   lower it.
 - **Run records**: every run (dry runs too) writes `runs/run-YYYY-MM-DDTHHMMSS.json`: all Stories
-  with scores, Items and similarities, which were Seen, the Candidates, the Picks, the Claude request
+  with scores, Items and similarities, which were Seen and which are papers (with upvotes), the
+  Candidates (paper Candidates included), the Big Stories, Picks and Paper Picks, the Claude request
   and raw reply, and failed and skipped Sources. Each run deletes records older than 30 days.
   Use them in the first week to tune `[authority]`, the window and counts.
   They hold no secrets.

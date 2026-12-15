@@ -4,13 +4,14 @@ Fixtures are real: a trimmed copy of https://www.anthropic.com/sitemap.xml and o
 page, both captured 2026-12-15.
 """
 
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from ai_news.config import load_config
-from ai_news.sources import anthropic
+from ai_news.sources import SourceSkipped, anthropic
 from ai_news.sources.anthropic import AnthropicPages, AnthropicSource, post_urls
 from ai_news.store import Store
 from tests.conftest import NOW
@@ -145,10 +146,14 @@ def test_later_run_emits_only_new_posts_and_remembers_them(tmp_path):
     assert [i.url for i in items] == [POST_URL]
     assert web.requested == [SITEMAP_URL, POST_URL]
 
-    # Next run: nothing new.
+    # Next run, inside the window: re-emitted from the store (Seen Stories stop a resend), not refetched.
     again = FakeWeb(pages={POST_URL: POST_PAGE})
-    assert source(db, again).parse(source(db, again).fetch(NOW + timedelta(days=1))) == []
+    assert [i.url for i in source(db, again).parse(source(db, again).fetch(NOW + timedelta(days=1)))] == [POST_URL]
     assert again.requested == [SITEMAP_URL]
+
+    # Once its first sighting is outside the window: nothing.
+    later = FakeWeb()
+    assert source(db, later).parse(source(db, later).fetch(NOW + timedelta(days=2))) == []
 
 
 def test_known_urls_keep_their_first_seen_time(tmp_path):
@@ -167,8 +172,8 @@ def test_a_new_page_that_fails_to_load_is_retried_next_run(tmp_path):
     db = tmp_path / "state.db"
     source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
 
-    anth = source(db, FakeWeb())  # the post page 404s
-    assert anth.parse(anth.fetch(NOW)) == []
+    with pytest.raises(Exception, match="no new page loaded"):  # every new page 404s: Source failed
+        source(db, FakeWeb()).fetch(NOW)
 
     web = FakeWeb(pages={POST_URL: POST_PAGE})
     anth = source(db, web)
@@ -182,7 +187,8 @@ def test_a_flood_of_new_urls_is_recorded_without_fetching(tmp_path):
     web = FakeWeb(pages={POST_URL: POST_PAGE})
 
     anth = AnthropicSource(db, get=web, max_new_pages=0)
-    assert anth.parse(anth.fetch(NOW)) == []
+    with pytest.raises(SourceSkipped, match="sitemap flood: 1 URLs recorded"):
+        anth.fetch(NOW)
     assert web.requested == [SITEMAP_URL]
     store = Store(db)
     assert POST_URL in store.known_anthropic_urls()
@@ -198,6 +204,76 @@ def test_an_unreadable_sitemap_fails_the_source_and_records_nothing(tmp_path):
     store = Store(db)
     assert store.known_anthropic_urls() == set()
     store.close()
+
+
+def test_a_post_seen_by_a_dry_run_still_reaches_the_next_real_digest(tmp_path):
+    """Known URLs are saved on every run, so the next run re-emits recent known posts."""
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
+    dry = source(db, FakeWeb(pages={POST_URL: POST_PAGE}))
+    assert [i.url for i in dry.parse(dry.fetch(NOW - timedelta(hours=1)))] == [POST_URL]
+
+    web = FakeWeb(pages={POST_URL: POST_PAGE})
+    anth = source(db, web)
+    [item] = anth.parse(anth.fetch(NOW))
+
+    assert web.requested == [SITEMAP_URL]  # not fetched again
+    assert item.url == POST_URL
+    assert item.title == "Updating the alignment and AI R&D risk assessments from our August Risk Report"
+    assert item.published == datetime(2026, 12, 10, 23, 59, 59, tzinfo=UTC)
+    assert item.summary is not None and item.summary.startswith("We’re publishing two updates")
+
+
+def test_a_known_post_first_seen_before_the_window_is_not_emitted_again(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=3))
+    source(db, FakeWeb(pages={POST_URL: POST_PAGE})).fetch(NOW - timedelta(hours=37))
+
+    anth = AnthropicSource(db, get=FakeWeb(), window_hours=36)
+    assert anth.parse(anth.fetch(NOW)) == []
+
+
+def test_posts_seeded_on_the_first_run_are_never_emitted(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb()).fetch(NOW - timedelta(hours=1))
+
+    anth = source(db, FakeWeb())
+    assert anth.parse(anth.fetch(NOW)) == []
+
+
+def test_flood_urls_recorded_unfetched_are_never_emitted(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
+    with pytest.raises(SourceSkipped):
+        AnthropicSource(db, get=FakeWeb(), max_new_pages=0).fetch(NOW - timedelta(hours=1))
+
+    anth = source(db, FakeWeb())
+    assert anth.parse(anth.fetch(NOW)) == []
+
+
+def test_some_new_pages_failing_still_emits_the_ones_that_loaded(tmp_path):
+    db = tmp_path / "state.db"
+    other = "https://www.anthropic.com/research/acceleration-in-ai-capabilities"
+    source(db, FakeWeb(sitemap=without(without(SITEMAP, POST_URL), other))).fetch(NOW - timedelta(days=1))
+
+    anth = source(db, FakeWeb(pages={POST_URL: POST_PAGE}))  # the other page 404s
+    assert [i.url for i in anth.parse(anth.fetch(NOW))] == [POST_URL]
+
+
+def test_a_database_with_the_old_two_column_table_is_upgraded(tmp_path):
+    db = tmp_path / "state.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE known_anthropic_urls (url TEXT PRIMARY KEY, first_seen TEXT NOT NULL)")
+    conn.executemany(
+        "INSERT INTO known_anthropic_urls VALUES (?, ?)",
+        [(u, (NOW - timedelta(hours=2)).isoformat()) for u in post_urls(without(SITEMAP, POST_URL))],
+    )
+    conn.commit()
+    conn.close()
+
+    anth = source(db, FakeWeb(pages={POST_URL: POST_PAGE}))
+    # Old rows have no title, so they are not re-emitted; the new post is.
+    assert [i.url for i in anth.parse(anth.fetch(NOW))] == [POST_URL]
 
 
 # --- wiring --------------------------------------------------------------------
@@ -220,4 +296,5 @@ def test_create_uses_the_configured_database_without_fetching(tmp_path):
     assert created.name == "Anthropic"
     assert created.database == tmp_path / "state" / "x.db"
     assert created.max_new_pages == 7
+    assert created.window_hours == config.window_hours
     assert not (tmp_path / "state" / "x.db").exists()

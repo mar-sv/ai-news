@@ -5,7 +5,7 @@ description = "Personal daily AI news Digest email"
 authors = [
     { name = "mar-sv", email = "masv@dhigroup.com" }
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "anthropic>=2.21.0",
     "fastembed>=0.10.0",
