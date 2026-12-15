@@ -12,9 +12,7 @@ class KeywordFilter:
     def __init__(self, keywords: Iterable[str]) -> None:
         alternatives = "|".join(re.escape(k) for k in keywords if k)
         self._pattern = (
-            re.compile(rf"(?<!\w)(?:{alternatives})(?:s|es)?(?!\w)", re.IGNORECASE)
-            if alternatives
-            else None
+            re.compile(rf"(?<!\w)(?:{alternatives})(?:s|es)?(?!\w)", re.IGNORECASE) if alternatives else None
         )
 
     def matches(self, *texts: str | None) -> bool:

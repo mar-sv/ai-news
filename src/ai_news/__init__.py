@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from ai-news!")
+"""AI News Digest: a personal daily email of the most important AI news."""

@@ -1,0 +1,114 @@
+"""Render seam: Digest -> HTML. Checks content and links, not exact markup."""
+
+from datetime import date
+from html.parser import HTMLParser
+
+from ai_news.models import Digest, Footer, Pick, Story
+from ai_news.render import render
+from tests.conftest import make_item
+
+
+class Page(HTMLParser):
+    """Collects visible text and (link text, href) pairs."""
+
+    def __init__(self, html: str) -> None:
+        super().__init__()
+        self.text_parts: list[str] = []
+        self.links: list[tuple[str, str]] = []
+        self.tags: set[str] = set()
+        self._href: str | None = None
+        self._link_text: list[str] = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.add(tag)
+        if tag == "a":
+            self._href = dict(attrs).get("href")
+            self._link_text = []
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.links.append((" ".join("".join(self._link_text).split()), self._href))
+            self._href = None
+
+    def handle_data(self, data):
+        self.text_parts.append(data)
+        if self._href is not None:
+            self._link_text.append(data)
+
+    @property
+    def text(self) -> str:
+        return " ".join(" ".join(self.text_parts).split())
+
+
+def a_digest(**footer) -> Digest:
+    seed = make_item(source="OpenAI", url="https://openai.com/index/launch", title="Model X & friends")
+    hn = make_item(
+        source="Hacker News",
+        url="https://openai.com/index/launch",
+        engagement=812,
+        discussion_url="https://news.ycombinator.com/item?id=1",
+    )
+    reddit = make_item(source="Reddit", url="https://reddit.com/r/LocalLLaMA/comments/x", engagement=95)
+    story = Story(items=[seed, hn, reddit], distinct_sources=3)
+    return Digest(
+        date=date(2026, 12, 15),
+        picks=[Pick(story=story, headline="Model X ships")],
+        footer=Footer(**footer),
+    )
+
+
+def test_pick_headline_links_to_the_seed_item():
+    page = Page(render(a_digest()))
+
+    assert ("Model X ships", "https://openai.com/index/launch") in page.links
+
+
+def test_other_items_are_listed_as_source_and_engagement():
+    page = Page(render(a_digest()))
+
+    assert ("Hacker News · 812", "https://news.ycombinator.com/item?id=1") in page.links
+    assert ("Reddit · 95", "https://reddit.com/r/LocalLLaMA/comments/x") in page.links
+
+
+def test_blurb_is_shown_when_present():
+    digest = a_digest()
+    digest.picks[0].blurb = "Why it matters: it is fast."
+
+    assert "Why it matters: it is fast." in Page(render(digest)).text
+
+
+def test_footer_lists_failed_sources_and_counts():
+    page = Page(
+        render(a_digest(failed_sources=["Reddit", "DeepMind"], item_count=214, story_count=160, candidate_count=30))
+    )
+
+    assert "Reddit" in page.text and "DeepMind" in page.text
+    assert "214 Items" in page.text
+    assert "160 Stories" in page.text
+    assert "30 Candidates" in page.text
+
+
+def test_footer_notes_are_shown():
+    page = Page(render(a_digest(notes=["No LLM: Picks are the top Stories by score."])))
+
+    assert "No LLM: Picks are the top Stories by score." in page.text
+
+
+def test_digest_with_no_picks_still_renders():
+    page = Page(render(Digest(date=date(2026, 12, 15), footer=Footer(item_count=3))))
+
+    assert "2026-12-15" in page.text
+    assert "No Picks today" in page.text
+    assert "3 Items" in page.text
+
+
+def test_html_is_self_contained_and_escapes_headlines():
+    digest = a_digest()
+    digest.picks[0].headline = "Model <X> & co"
+    html = render(digest)
+    page = Page(html)
+
+    assert not page.tags & {"link", "script", "style"}
+    assert ("Model <X> & co", "https://openai.com/index/launch") in page.links
+    assert "<!DOCTYPE html>" in html or "<!doctype html>" in html.lower()

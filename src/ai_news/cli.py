@@ -1,0 +1,35 @@
+"""Command-line entrypoint: ``uv run ai-news --dry-run``."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from datetime import UTC, datetime
+from pathlib import Path
+
+from ai_news.app import run
+from ai_news.config import DEFAULT_CONFIG, DEFAULT_ENV_FILE, load_config
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="ai-news", description="Build the daily AI news Digest.")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="TOML config file")
+    parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE, help="dotenv file with secrets")
+    parser.add_argument("--dry-run", action="store_true", help="write the HTML Digest to a file, send nothing")
+    parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    config = load_config(args.config, env_file=args.env_file)
+    if not args.dry_run:
+        logging.error("Sending is not implemented yet; run with --dry-run.")
+        return 2
+    result = run(config, datetime.now(UTC), dry_run=True)
+    print(result.output_path)
+    return 0

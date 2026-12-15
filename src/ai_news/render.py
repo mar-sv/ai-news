@@ -1,0 +1,93 @@
+"""Render seam: Digest -> self-contained, Gmail-safe HTML (inline CSS only)."""
+
+from __future__ import annotations
+
+from html import escape
+
+from ai_news.models import Digest, Footer, Item, Pick
+
+FONT = "font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif"
+MUTED = "color:#6b7280"
+CARD = f"max-width:640px;background:#ffffff;border-radius:8px;{FONT};color:#111827"
+
+
+def render(digest: Digest) -> str:
+    sections = [_header(digest), _picks(digest.picks), _footer(digest.footer)]
+    body = "\n".join(s for s in sections if s)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{escape(_title(digest))}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6">
+<tr><td align="center" style="padding:16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="{CARD}">
+{body}
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+"""
+
+
+def _title(digest: Digest) -> str:
+    return f"AI Digest — {digest.date.isoformat()}"
+
+
+def _row(content: str, style: str = "") -> str:
+    return f'<tr><td style="padding:12px 24px;{style}">{content}</td></tr>'
+
+
+def _header(digest: Digest) -> str:
+    return _row(
+        f'<h1 style="margin:0;font-size:22px">{escape(_title(digest))}</h1>',
+        "padding-top:24px;border-bottom:1px solid #e5e7eb",
+    )
+
+
+def _picks(picks: list[Pick]) -> str:
+    if not picks:
+        return _row(f'<p style="margin:0;{MUTED}">No Picks today.</p>')
+    return "\n".join(_pick(p) for p in picks)
+
+
+def _pick(pick: Pick) -> str:
+    seed = pick.story.seed
+    parts = [
+        f'<a href="{escape(seed.url)}" style="font-size:17px;font-weight:600;'
+        f'color:#1d4ed8;text-decoration:none">{escape(pick.headline)}</a>'
+    ]
+    if pick.blurb:
+        parts.append(f'<p style="margin:6px 0 0;font-size:15px;line-height:1.45">{escape(pick.blurb)}</p>')
+    links = _item_links(pick)
+    if links:
+        parts.append(f'<p style="margin:6px 0 0;font-size:13px;{MUTED}">{links}</p>')
+    return _row("".join(parts))
+
+
+def _item_links(pick: Pick) -> str:
+    """The other Items, plus the seed's discussion page if it has one."""
+    seed = pick.story.seed
+    shown = [i for i in pick.story.items if i is not seed]
+    if seed.discussion_url:
+        shown.insert(0, seed)
+    return " &nbsp;|&nbsp; ".join(_item_link(i) for i in shown)
+
+
+def _item_link(item: Item) -> str:
+    label = item.source if item.engagement is None else f"{item.source} · {item.engagement}"
+    href = item.discussion_url or item.url
+    return f'<a href="{escape(href)}" style="{MUTED}">{escape(label)}</a>'
+
+
+def _footer(footer: Footer) -> str:
+    lines = [f"{footer.item_count} Items · {footer.story_count} Stories · {footer.candidate_count} Candidates"]
+    if footer.failed_sources:
+        lines.append("Failed Sources: " + ", ".join(footer.failed_sources))
+    lines.extend(footer.notes)
+    content = "".join(f'<p style="margin:2px 0">{escape(line)}</p>' for line in lines)
+    return _row(content, f"font-size:12px;{MUTED};border-top:1px solid #e5e7eb;padding-bottom:24px")

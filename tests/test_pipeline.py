@@ -28,7 +28,6 @@ def test_items_older_than_the_window_are_dropped(store):
     assert digest.footer.item_count == 1
 
 
-
 SAME_STORY_URLS = [
     ("https://example.com/post", "https://WWW.Example.COM/post"),
     ("https://example.com/post", "https://example.com/post/"),
@@ -44,9 +43,7 @@ SAME_STORY_URLS = [
 
 @pytest.mark.parametrize(("a", "b"), SAME_STORY_URLS)
 def test_url_identical_items_merge_into_one_story(store, a, b):
-    digest = digest_of(
-        [make_item(source="Hacker News", url=a), make_item(source="Reddit", url=b)], store
-    )
+    digest = digest_of([make_item(source="Hacker News", url=a), make_item(source="Reddit", url=b)], store)
 
     assert digest.footer.story_count == 1
     assert len(digest.picks[0].story.items) == 2
@@ -137,10 +134,7 @@ def test_age_is_taken_from_the_newest_item(store):
 
 
 def test_top_30_stories_become_candidates_and_top_7_become_picks(store):
-    items = [
-        make_item(url=f"https://example.com/{n}", hours_ago=n / 2, title=f"Story {n}")
-        for n in range(40)
-    ]
+    items = [make_item(url=f"https://example.com/{n}", hours_ago=n / 2, title=f"Story {n}") for n in range(40)]
 
     digest = digest_of(items, store)
 
@@ -155,3 +149,9 @@ def test_quiet_day_yields_a_digest_with_no_picks(store):
 
     assert digest.picks == []
     assert digest.footer.item_count == 0
+
+
+def test_without_an_llm_the_footer_says_picks_are_by_score(store):
+    digest = digest_of([make_item()], store)
+
+    assert any("top Stories by score" in note for note in digest.footer.notes)

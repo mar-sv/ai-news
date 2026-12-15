@@ -38,7 +38,7 @@ class HackerNews:
 
     def fetch(self, now: datetime) -> Any:
         since = int((now - timedelta(hours=self.window_hours)).timestamp())
-        params = {
+        params: dict[str, str | int] = {
             "tags": "story",
             "numericFilters": f"created_at_i>{since},points>={self.min_points}",
             "hitsPerPage": 1000,

@@ -27,6 +27,8 @@ DEFAULT_AUTHORITY: Mapping[str, float] = {
     "Reddit": 1,
 }
 
+NO_LLM_NOTE = "No LLM configured: Picks are the top Stories by score, without blurbs."
+
 
 @dataclass(frozen=True)
 class PipelineSettings:
@@ -60,6 +62,7 @@ def build_digest(
     stories = rank(stories, now, settings)
     candidates = stories[: settings.candidate_count]
     picks = fallback_picks(candidates, settings.pick_count)
+    notes = [NO_LLM_NOTE]
     return Digest(
         date=now.date(),
         picks=picks,
@@ -67,6 +70,7 @@ def build_digest(
             item_count=len(items),
             story_count=len(stories),
             candidate_count=len(candidates),
+            notes=notes,
         ),
         stories=stories,
         candidates=candidates,
@@ -102,9 +106,7 @@ def rank(stories: list[Story], now: datetime, settings: PipelineSettings) -> lis
         story.distinct_sources = len({i.source for i in story.items})
         story.authority = max(settings.authority_of(i.source) for i in story.items)
         story.age_hours = max((now - newest).total_seconds() / 3600, 0.0)
-        story.score = (3 * story.distinct_sources + story.authority) * 0.5 ** (
-            story.age_hours / 24
-        )
+        story.score = (3 * story.distinct_sources + story.authority) * 0.5 ** (story.age_hours / 24)
     return sorted(stories, key=lambda s: s.score, reverse=True)
 
 

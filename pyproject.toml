@@ -1,7 +1,7 @@
 [project]
 name = "ai-news"
 version = "0.1.0"
-description = "Add your description here"
+description = "Personal daily AI news Digest email"
 authors = [
     { name = "mar-sv", email = "masv@dhigroup.com" }
 ]
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ai-news = "ai_news:main"
+ai-news = "ai_news.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
@@ -28,3 +28,16 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+check_untyped_defs = true
+warn_unused_ignores = true
