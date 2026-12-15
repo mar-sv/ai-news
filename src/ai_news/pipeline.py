@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from ai_news.canonical import canonicalize
+from ai_news.clustering import cluster
 from ai_news.embedding import Embedder
 from ai_news.llm import LLM
 from ai_news.models import Digest, Footer, Item, Story
@@ -26,6 +27,7 @@ class PipelineSettings:
     default_authority: float = 1.0  # for a Source missing from ``authority``
     candidate_count: int = 30
     pick_count: int = 7
+    similarity_threshold: float = 0.85  # cosine; Items at or above it join one Story
     profile: str = ""  # the Profile's Markdown, passed verbatim to the LLM
 
     def authority_of(self, source: str) -> float:
@@ -42,13 +44,15 @@ def build_digest(
 ) -> Digest:
     """Turn fetched Items into a Digest.
 
-    ``embedder`` is not wired yet: Stories come from canonical-URL merging. ``llm``
+    Without an ``embedder`` Stories come from canonical-URL merging alone. ``llm``
     chooses the Picks; without one (or if it fails) Picks are the top Candidates by score.
     """
     settings = settings or PipelineSettings()
     items = within_window(items, now, settings.window_hours)
     items = [replace(i, canonical_url=canonicalize(i.url)) for i in items]
     stories = merge_by_url(items, settings)
+    if embedder is not None:
+        stories = cluster(stories, embedder, settings.similarity_threshold, settings.authority_of)
     stories = rank(stories, now, settings)
     assign_ids(stories)
     candidates = stories[: settings.candidate_count]
@@ -105,6 +109,6 @@ def rank(stories: list[Story], now: datetime, settings: PipelineSettings) -> lis
 
 
 def assign_ids(stories: list[Story]) -> None:
-    """Ids ``s1``, ``s2``, ... in rank order; the LLM names Candidates by these."""
+    """Give each Story an id, ``s1``, ``s2``, ... in rank order; stable within a run."""
     for n, story in enumerate(stories, start=1):
         story.id = f"s{n}"

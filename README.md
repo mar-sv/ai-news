@@ -7,6 +7,7 @@ A personal daily email of the most important AI news. See `GLOSSARY.md`, `docs/a
 ```sh
 uv sync
 uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.html, send nothing
+uv run ai-news --dry-run --debug-clusters  # also write out/clusters-YYYY-MM-DD.txt (tune similarity_threshold)
 uv run pytest                 # tests (no network)
 uv run ruff check && uv run ruff format --check
 uv run mypy

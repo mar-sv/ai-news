@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ai_news.app import create_llm, run
 from ai_news.config import DEFAULT_CONFIG, DEFAULT_ENV_FILE, load_config
+from ai_news.embedding import FastEmbedEmbedder
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -16,6 +17,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="TOML config file")
     parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE, help="dotenv file with secrets")
     parser.add_argument("--dry-run", action="store_true", help="write the HTML Digest to a file, send nothing")
+    parser.add_argument(
+        "--debug-clusters", action="store_true", help="also write each Story with its Items and similarities"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     return parser.parse_args(argv)
 
@@ -31,6 +35,15 @@ def main(argv: list[str] | None = None) -> int:
         logging.error("Sending is not implemented yet; run with --dry-run.")
         return 2
     # Local time: the Digest is dated by the local day it is sent on.
-    result = run(config, datetime.now().astimezone(), dry_run=True, llm=create_llm(config))
+    result = run(
+        config,
+        datetime.now().astimezone(),
+        dry_run=True,
+        embedder=FastEmbedEmbedder(),
+        llm=create_llm(config),
+        debug_clusters=args.debug_clusters,
+    )
     print(result.output_path)
+    if args.debug_clusters:
+        print(result.clusters_path)
     return 0

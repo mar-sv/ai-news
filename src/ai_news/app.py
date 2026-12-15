@@ -9,7 +9,9 @@ from datetime import datetime
 from pathlib import Path
 
 from ai_news.anthropic_llm import AnthropicLLM
+from ai_news.clustering import format_clusters
 from ai_news.config import Config
+from ai_news.embedding import Embedder
 from ai_news.llm import LLM
 from ai_news.models import Digest
 from ai_news.pipeline import build_digest
@@ -26,6 +28,7 @@ class RunResult:
     html: str
     output_path: Path | None = None
     sent: bool = False
+    clusters_path: Path | None = None
 
 
 def run(
@@ -34,6 +37,8 @@ def run(
     *,
     dry_run: bool,
     sources: Sequence[Source] | None = None,
+    embedder: Embedder | None = None,
+    debug_clusters: bool = False,
     llm: LLM | None = None,
 ) -> RunResult:
     failed: list[str] = []
@@ -47,7 +52,7 @@ def run(
 
     store = Store(config.database)
     try:
-        digest = build_digest(fetched.items, now, store, embedder=None, llm=llm, settings=config.pipeline)
+        digest = build_digest(fetched.items, now, store, embedder=embedder, llm=llm, settings=config.pipeline)
     finally:
         store.close()
     digest.footer.failed_sources = failed
@@ -55,6 +60,9 @@ def run(
 
     html = render(digest)
     result = RunResult(digest=digest, html=html)
+    if debug_clusters:
+        result.clusters_path = write_clusters(digest, config.output_dir)
+        log.info("Wrote Story clusters to %s", result.clusters_path)
     if dry_run:
         result.output_path = write_html(html, config.output_dir, digest)
         log.info("Dry run: wrote %s", result.output_path)
@@ -76,4 +84,11 @@ def write_html(html: str, output_dir: Path, digest: Digest) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / f"digest-{digest.date.isoformat()}.html"
     path.write_text(html, encoding="utf-8")
+    return path
+
+
+def write_clusters(digest: Digest, output_dir: Path) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / f"clusters-{digest.date.isoformat()}.txt"
+    path.write_text(format_clusters(digest.stories), encoding="utf-8")
     return path
