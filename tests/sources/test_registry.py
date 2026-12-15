@@ -8,7 +8,6 @@ import pytest
 
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped, fetch_all, load_sources
-from ai_news.sources.hackernews import HackerNews
 from tests.conftest import NOW
 
 REPO = Path(__file__).parent.parent.parent
@@ -33,18 +32,12 @@ def fake_module(monkeypatch):
     return install
 
 
-def test_shipped_config_loads_hacker_news_without_fetching():
+def test_shipped_config_loads_every_source_without_fetching():
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
-    assert HackerNews in [type(s) for s in loaded.sources]
+    assert [s.name for s in loaded.sources] == ["Hacker News", "Anthropic", "OpenAI", "DeepMind", "Meta"]
     assert loaded.failed == []
     assert loaded.skipped == []
-
-
-def test_shipped_config_loads_the_lab_rss_sources():
-    loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
-
-    assert {"OpenAI", "DeepMind", "Meta"} <= {s.name for s in loaded.sources}
 
 
 def test_unknown_source_key_is_recorded_as_failed(tmp_path):
