@@ -51,6 +51,15 @@ min_points = 50
 enabled = true
 max_new_pages = 50
 
+[sources.openai]
+enabled = true
+
+[sources.deepmind]
+enabled = true
+
+[sources.meta]
+enabled = true
+
 # App-only OAuth; needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in env / .env, otherwise
 # skipped and noted in the footer. No keyword filter. All subreddits are one Source.
 [sources.reddit]
@@ -58,4 +67,4 @@ enabled = true
 subreddits = ["LocalLLaMA", "MachineLearning", "singularity", "OpenAI", "ClaudeAI"]
 posts_per_subreddit = 25
 # Reddit wants "<platform>:<app id>:<version> (by /u/<your username>)".
-user_agent = "python:ai-news-digest:0.1 (personal daily AI news digest)"
+user_agent = "python:ai-news-digest:0.1 (by /u/YOUR_REDDIT_USERNAME)"
