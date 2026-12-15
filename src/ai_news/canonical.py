@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
+log = logging.getLogger(__name__)
+
+# Not "ref": on e.g. GitHub it selects a branch, so it can change the page.
 TRACKING_PARAMS = frozenset(
     {
         "fbclid",
@@ -14,7 +18,6 @@ TRACKING_PARAMS = frozenset(
         "mc_cid",
         "mc_eid",
         "igshid",
-        "ref",
         "ref_src",
         "ref_url",
         "si",
@@ -35,8 +38,18 @@ def canonicalize(url: str) -> str:
     Papers become ``arxiv:<id>`` whether linked via arXiv abs/pdf (any version) or
     Hugging Face papers. Other URLs become ``https://host/path?query`` with the host
     lowercased, ``www.`` and tracking params stripped, no fragment, no trailing slash.
+    A URL that cannot be parsed (bad port, broken IPv6 host) is returned stripped, as is.
     """
-    parts = urlsplit(url.strip())
+    url = url.strip()
+    try:
+        return _canonicalize(url)
+    except ValueError:
+        log.warning("Unparseable URL kept as is: %r", url)
+        return url
+
+
+def _canonicalize(url: str) -> str:
+    parts = urlsplit(url)
     host = (parts.hostname or "").lower().removeprefix("www.")
     path = parts.path
 

@@ -34,7 +34,7 @@ SAME_STORY_URLS = [
     ("https://example.com/post", "https://example.com/post#comments"),
     ("https://example.com/post", "http://example.com/post"),
     ("https://example.com/post", "https://example.com/post?utm_source=hn&utm_medium=x"),
-    ("https://example.com/post?id=3", "https://example.com/post?ref=hn&id=3&fbclid=abc"),
+    ("https://example.com/post?id=3", "https://example.com/post?gclid=x&id=3&fbclid=abc"),
     ("https://arxiv.org/abs/2412.01234", "https://arxiv.org/pdf/2412.01234v2"),
     ("https://arxiv.org/abs/2412.01234v1", "https://arxiv.org/pdf/2412.01234.pdf"),
     ("https://arxiv.org/abs/2412.01234", "https://huggingface.co/papers/2412.01234"),
@@ -155,3 +155,22 @@ def test_without_an_llm_the_footer_says_picks_are_by_score(store):
     digest = digest_of([make_item()], store)
 
     assert any("top Stories by score" in note for note in digest.footer.notes)
+
+
+@pytest.mark.parametrize("bad_url", ["https://a.com:99999/x", "https://[bad/x"])
+def test_an_unparseable_url_does_not_stop_the_run(store, bad_url):
+    items = [make_item(url=bad_url, title="Odd link"), make_item(url="https://example.com/ok", title="Fine")]
+
+    digest = digest_of(items, store)
+
+    assert digest.footer.story_count == 2
+    assert {p.headline for p in digest.picks} == {"Odd link", "Fine"}
+
+
+def test_a_ref_query_param_is_kept_because_it_can_change_the_page(store):
+    items = [
+        make_item(url="https://github.com/o/r/tree/x?ref=main"),
+        make_item(url="https://github.com/o/r/tree/x"),
+    ]
+
+    assert digest_of(items, store).footer.story_count == 2
