@@ -8,6 +8,7 @@ import pytest
 
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped, fetch_all, load_sources
+from ai_news.sources.github_trending import GitHubTrending
 from ai_news.sources.hackernews import HackerNews
 from tests.conftest import NOW
 
@@ -33,10 +34,10 @@ def fake_module(monkeypatch):
     return install
 
 
-def test_shipped_config_loads_hacker_news_without_fetching():
+def test_shipped_config_loads_its_sources_without_fetching():
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
-    assert [type(s) for s in loaded.sources] == [HackerNews]
+    assert [type(s) for s in loaded.sources] == [HackerNews, GitHubTrending]
     assert loaded.failed == []
     assert loaded.skipped == []
 

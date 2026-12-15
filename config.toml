@@ -40,3 +40,6 @@ database = "data/ai-news.db"
 [sources.hackernews]
 enabled = true
 min_points = 50
+
+[sources.github_trending]
+enabled = true
