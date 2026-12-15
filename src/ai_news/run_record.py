@@ -72,16 +72,34 @@ def write_run_record(
 
 
 def write_failed_run_record(
-    runs_dir: Path, now: datetime, *, dry_run: bool, failed: list[str], skipped: list[str], error: str | None
+    runs_dir: Path,
+    now: datetime,
+    *,
+    dry_run: bool,
+    failed: list[str],
+    skipped: list[str],
+    degraded: list[str],
+    error: str | None,
 ) -> Path:
-    """A minimal record for a run that crashed before its Digest existed."""
+    """The record of a run that crashed before its Digest existed: the same keys as a full
+    record, null where the crash left the value unknown."""
     record = {
         "run_at": now.isoformat(),
+        "date": None,
         "dry_run": dry_run,
         "sent": False,
+        "send_error": None,
+        "all_sources_failed": None,
         "error": error,
         "failed_sources": failed,
         "skipped_sources": skipped,
+        "degraded_sources": degraded,
+        "counts": None,
+        "notes": None,
+        "candidates": None,
+        "picks": None,
+        "llm": None,
+        "stories": None,
     }
     return _write(record, runs_dir, now)
 

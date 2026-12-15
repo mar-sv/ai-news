@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_news.anthropic_llm import AnthropicLLM
 from ai_news import app
+from ai_news.anthropic_llm import AnthropicLLM
 from ai_news.app import create_llm, run
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped
@@ -380,6 +380,25 @@ def test_a_run_that_crashes_before_the_digest_exists_still_writes_a_minimal_reco
     assert record["failed_sources"] == ["Reddit"]
     assert record["skipped_sources"] == ["Lab (no creds)"]
     assert "boom" in record["error"]
+
+
+def test_a_crashed_run_record_has_the_same_shape_as_a_normal_one_with_nulls_for_the_unknown(tmp_path, monkeypatch):
+    (tmp_path / "ok").mkdir()
+    normal = read_record(run(a_config(tmp_path / "ok"), NOW, dry_run=True, sources=[FakeSource("HN", [make_item()])]))
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app, "build_digest", crash)
+    sources = [FakeSource("Anthropic", DegradedRaw([make_item(source="Anthropic")]))]
+    with pytest.raises(RuntimeError, match="boom"):
+        run(a_config(tmp_path), NOW, dry_run=True, sources=sources)
+
+    [crashed] = records(tmp_path)
+    assert crashed.keys() == normal.keys()
+    assert crashed["date"] is None and crashed["counts"] is None
+    assert crashed["send_error"] is None and crashed["all_sources_failed"] is None
+    assert crashed["degraded_sources"] == ["Anthropic (sitemap flood: 60 new URLs recorded unfetched)"]
 
 
 def test_a_run_that_crashes_after_the_digest_exists_writes_the_full_record_with_the_error(tmp_path):

@@ -53,6 +53,7 @@ def run(
 ) -> RunResult:
     failed: list[str] = []
     skipped: list[str] = []
+    degraded: list[str] = []
     result: RunResult | None = None
     error: str | None = None
     try:
@@ -63,13 +64,14 @@ def run(
         fetched = fetch_all(sources, now)
         failed += fetched.failed
         skipped += fetched.skipped
+        degraded += fetched.degraded
 
         store = Store(config.database)
         try:
             digest = build_digest(fetched.items, now, store, embedder=embedder, llm=llm, settings=config.pipeline)
             digest.footer.failed_sources = failed
             digest.footer.skipped_sources = skipped
-            digest.footer.degraded_sources = fetched.degraded
+            digest.footer.degraded_sources = degraded
 
             html = render(digest)
             fetched_ok = len(sources) - len(fetched.failed) - len(fetched.skipped)
@@ -91,7 +93,7 @@ def run(
         raise
     finally:
         # Every run leaves a record, even one that crashed.
-        record(result, config, now, dry_run=dry_run, failed=failed, skipped=skipped, error=error)
+        record(result, config, now, dry_run=dry_run, failed=failed, skipped=skipped, degraded=degraded, error=error)
     assert result is not None  # set on every path that does not raise
     return result
 
@@ -104,16 +106,17 @@ def record(
     dry_run: bool,
     failed: list[str],
     skipped: list[str],
+    degraded: list[str],
     error: str | None = None,
 ) -> None:
     """Write the run record and prune old ones. A failure here is logged, never fatal.
 
-    Without a ``result`` (the run crashed before the Digest existed) the record is minimal.
+    Without a ``result`` (the run crashed before the Digest existed) most fields are null.
     """
     try:
         if result is None:
             path = write_failed_run_record(
-                config.runs_dir, now, dry_run=dry_run, failed=failed, skipped=skipped, error=error
+                config.runs_dir, now, dry_run=dry_run, failed=failed, skipped=skipped, degraded=degraded, error=error
             )
         else:
             path = result.record_path = write_run_record(
