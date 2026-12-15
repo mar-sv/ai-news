@@ -72,3 +72,4 @@ class Digest:
     # Not rendered; kept for run records and debugging.
     stories: list[Story] = field(default_factory=list)
     candidates: list[Story] = field(default_factory=list)
+    seen: list[Story] = field(default_factory=list)  # dropped as Seen Stories
