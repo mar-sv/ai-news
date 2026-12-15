@@ -40,3 +40,9 @@ database = "data/ai-news.db"
 [sources.hackernews]
 enabled = true
 min_points = 50
+
+# No feed: diffs sitemap /news/ and /research/ URLs against known URLs in the database.
+# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched.
+[sources.anthropic]
+enabled = true
+max_new_pages = 50
