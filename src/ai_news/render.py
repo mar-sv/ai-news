@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html import escape
+from urllib.parse import urlsplit
 
 from ai_news.models import Digest, Footer, Item, Pick
 
@@ -79,10 +80,7 @@ def _papers(paper_picks: list[Pick]) -> str:
 def _pick(pick: Pick, big: bool = False) -> str:
     seed = pick.story.seed
     parts = [f'<span style="{BADGE}">Big Story</span><br>'] if big else []
-    parts += [
-        f'<a href="{escape(seed.url)}" style="font-size:17px;font-weight:600;'
-        f'color:#1d4ed8;text-decoration:none">{escape(pick.headline)}</a>'
-    ]
+    parts += [_link(seed.url, pick.headline, "font-size:17px;font-weight:600;color:#1d4ed8;text-decoration:none")]
     if pick.blurb:
         parts.append(f'<p style="margin:6px 0 0;font-size:15px;line-height:1.45">{escape(pick.blurb)}</p>')
     links = _item_links(pick)
@@ -103,7 +101,18 @@ def _item_links(pick: Pick) -> str:
 def _item_link(item: Item) -> str:
     label = item.source if item.engagement is None else f"{item.source} · {item.engagement}"
     href = item.discussion_url or item.url
-    return f'<a href="{escape(href)}" style="{MUTED}">{escape(label)}</a>'
+    return _link(href, label, MUTED)
+
+
+def _link(url: str, text: str, style: str) -> str:
+    """A link to ``url``, or ``text`` alone (same style) unless the URL is http or https."""
+    try:
+        scheme = urlsplit(url.strip()).scheme.lower()
+    except ValueError:
+        scheme = ""
+    if scheme not in ("http", "https"):
+        return f'<span style="{style}">{escape(text)}</span>'
+    return f'<a href="{escape(url)}" style="{style}">{escape(text)}</a>'
 
 
 def _footer(footer: Footer) -> str:
@@ -112,6 +121,8 @@ def _footer(footer: Footer) -> str:
         lines.append("Failed Sources: " + ", ".join(footer.failed_sources))
     if footer.skipped_sources:
         lines.append("Skipped Sources: " + ", ".join(footer.skipped_sources))
+    if footer.degraded_sources:
+        lines.append("Partial Sources: " + ", ".join(footer.degraded_sources))
     lines.extend(footer.notes)
     content = "".join(f'<p style="margin:2px 0">{escape(line)}</p>' for line in lines)
     return _row(content, f"font-size:12px;{MUTED};border-top:1px solid #e5e7eb;padding-bottom:24px")

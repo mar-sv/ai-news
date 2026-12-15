@@ -1,7 +1,7 @@
 """Run records: one JSON file per run in the runs directory, for tuning weights and thresholds.
 
 A record holds every Story (scores, Items, similarities), the Candidates, the Picks, the
-LLM request and raw reply, and failed / skipped Sources. It holds no secrets: the LLM
+LLM request and raw reply, and failed / skipped / partial Sources. It holds no secrets: the LLM
 request is only the system text and prompt. Records older than ``KEEP_DAYS`` are pruned.
 """
 
@@ -51,6 +51,7 @@ def write_run_record(
         "error": error,
         "failed_sources": digest.footer.failed_sources,
         "skipped_sources": digest.footer.skipped_sources,
+        "degraded_sources": digest.footer.degraded_sources,
         "counts": {
             "items": digest.footer.item_count,
             "stories": digest.footer.story_count,

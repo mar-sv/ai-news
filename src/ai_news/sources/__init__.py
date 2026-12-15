@@ -13,6 +13,14 @@ A Source that cannot run for an expected reason (e.g. missing credentials) raise
 ``SourceSkipped("<reason>")`` from ``create`` or ``fetch``; it is listed under
 "Skipped Sources" in the Digest footer instead of "Failed Sources".
 
+A Source that runs but covers only part of what it should (e.g. some pages could not be
+loaded) still succeeds, and says so with a ``degraded: list[str]`` attribute on the
+object ``fetch`` returns; each reason is listed under "Partial Sources" in the footer and
+in the run record. The Source still counts as having run for the exit-code rule.
+
+Every Item's ``published`` must be timezone-aware; a Source returning a naive one is
+recorded as failed, so one Source's bad date cannot crash the run.
+
 HTTP stays in ``fetch``; ``parse(raw)`` is pure and tested against saved fixtures.
 """
 
@@ -64,6 +72,7 @@ class FetchResult:
     items: list[Item] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    degraded: list[str] = field(default_factory=list)  # "<Source> (<reason>)"; those Sources still ran
 
 
 def skip_label(name: str, skipped: SourceSkipped) -> str:
@@ -104,7 +113,11 @@ def fetch_all(sources: Iterable[Source], now: datetime) -> FetchResult:
     result = FetchResult()
     for source in sources:
         try:
-            items = source.parse(source.fetch(now))
+            raw = source.fetch(now)
+            items = source.parse(raw)
+            naive = [i for i in items if i.published.tzinfo is None or i.published.utcoffset() is None]
+            if naive:
+                raise ValueError(f"{len(naive)} Items without a time zone, e.g. {naive[0].url}")
         except SourceSkipped as skipped:
             log.info("Source %s skipped: %s", source.name, skipped)
             result.skipped.append(skip_label(source.name, skipped))
@@ -115,4 +128,7 @@ def fetch_all(sources: Iterable[Source], now: datetime) -> FetchResult:
             continue
         log.info("Source %s: %d items", source.name, len(items))
         result.items.extend(items)
+        for reason in getattr(raw, "degraded", None) or []:
+            log.warning("Source %s partial: %s", source.name, reason)
+            result.degraded.append(f"{source.name} ({reason})")
     return result

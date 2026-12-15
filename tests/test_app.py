@@ -61,6 +61,24 @@ def test_dry_run_writes_the_digest_html_and_a_failing_source_does_not_stop_it(tm
     assert not result.sent
 
 
+class DegradedRaw(list):
+    degraded = ["sitemap flood: 60 new URLs recorded unfetched"]
+
+
+def test_a_partial_source_is_listed_in_the_footer_and_record_and_still_counts_as_run(tmp_path):
+    config = a_config(tmp_path)
+    source = FakeSource("Anthropic", DegradedRaw([make_item(source="Anthropic", title="Claude 9 released")]))
+
+    result = run(config, NOW, dry_run=True, sources=[source, FakeSource("Reddit", error=RuntimeError("503"))])
+
+    assert result.output_path is not None
+    html = result.output_path.read_text(encoding="utf-8")
+    assert "Partial Sources: Anthropic (sitemap flood: 60 new URLs recorded unfetched)" in html
+    assert "Claude 9 released" in html
+    assert not result.all_sources_failed
+    assert read_record(result)["degraded_sources"] == ["Anthropic (sitemap flood: 60 new URLs recorded unfetched)"]
+
+
 def test_shipped_config_holds_the_spec_defaults():
     config = load_config(REPO / "config.toml", env_file=None)
 

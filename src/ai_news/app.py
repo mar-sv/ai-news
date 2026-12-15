@@ -69,6 +69,7 @@ def run(
             digest = build_digest(fetched.items, now, store, embedder=embedder, llm=llm, settings=config.pipeline)
             digest.footer.failed_sources = failed
             digest.footer.skipped_sources = skipped
+            digest.footer.degraded_sources = fetched.degraded
 
             html = render(digest)
             fetched_ok = len(sources) - len(fetched.failed) - len(fetched.skipped)

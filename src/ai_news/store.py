@@ -96,29 +96,38 @@ class Store:
             for _, url, title, published, summary in recent
         ]
 
-    def count_anthropic_fetch_failure(self, url: str) -> int:
-        """Add one failed fetch of a new Anthropic post page; returns its failures so far."""
+    def anthropic_first_failure(self, url: str, now: datetime) -> datetime:
+        """Note a failed fetch of a new Anthropic post page; returns when it first failed."""
         self._create_anthropic_fetch_failures()
         with self.conn:
             self.conn.execute(
-                "INSERT INTO anthropic_fetch_failures (url, failures) VALUES (?, 1) "
-                "ON CONFLICT(url) DO UPDATE SET failures = failures + 1",
-                (url,),
+                "INSERT OR IGNORE INTO anthropic_fetch_first_failures (url, first_failed) VALUES (?, ?)",
+                (url, now.isoformat()),
             )
-        (failures,) = self.conn.execute(
-            "SELECT failures FROM anthropic_fetch_failures WHERE url = ?", (url,)
+        (first_failed,) = self.conn.execute(
+            "SELECT first_failed FROM anthropic_fetch_first_failures WHERE url = ?", (url,)
         ).fetchone()
-        return int(failures)
+        return datetime.fromisoformat(first_failed)
+
+    def anthropic_fetch_failures(self) -> dict[str, datetime]:
+        """Each new Anthropic post URL still being retried, with when it first failed."""
+        self._create_anthropic_fetch_failures()
+        rows = self.conn.execute("SELECT url, first_failed FROM anthropic_fetch_first_failures").fetchall()
+        return {url: datetime.fromisoformat(first_failed) for url, first_failed in rows}
 
     def clear_anthropic_fetch_failures(self, urls: Iterable[str]) -> None:
         self._create_anthropic_fetch_failures()
         with self.conn:
-            self.conn.executemany("DELETE FROM anthropic_fetch_failures WHERE url = ?", [(u,) for u in urls])
+            self.conn.executemany("DELETE FROM anthropic_fetch_first_failures WHERE url = ?", [(u,) for u in urls])
 
     def _create_anthropic_fetch_failures(self) -> None:
-        self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS anthropic_fetch_failures (url TEXT PRIMARY KEY, failures INTEGER NOT NULL)"
-        )
+        # Replaces the old per-attempt count table, whose rows can't be turned into dates.
+        with self.conn:
+            self.conn.execute("DROP TABLE IF EXISTS anthropic_fetch_failures")
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS anthropic_fetch_first_failures "
+                "(url TEXT PRIMARY KEY, first_failed TEXT NOT NULL)"
+            )
 
     def _create_known_anthropic_urls(self) -> None:
         self.conn.execute(

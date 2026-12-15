@@ -68,6 +68,7 @@ class Pick:
 class Footer:
     failed_sources: list[str] = field(default_factory=list)
     skipped_sources: list[str] = field(default_factory=list)  # "<Source> (<reason>)"
+    degraded_sources: list[str] = field(default_factory=list)  # "<Source> (<reason>)"; ran, but partly
     item_count: int = 0
     story_count: int = 0
     candidate_count: int = 0
