@@ -14,10 +14,9 @@ from datetime import datetime, timedelta
 from ai_news.canonical import canonicalize
 from ai_news.embedding import Embedder
 from ai_news.llm import LLM
-from ai_news.models import Digest, Footer, Item, Pick, Story
+from ai_news.models import Digest, Footer, Item, Story
+from ai_news.picking import choose_picks
 from ai_news.store import Store
-
-NO_LLM_NOTE = "No LLM configured: Picks are the top Stories by score, without blurbs."
 
 
 @dataclass(frozen=True)
@@ -27,6 +26,7 @@ class PipelineSettings:
     default_authority: float = 1.0  # for a Source missing from ``authority``
     candidate_count: int = 30
     pick_count: int = 7
+    profile: str = ""  # the Profile's Markdown, passed verbatim to the LLM
 
     def authority_of(self, source: str) -> float:
         return float(self.authority.get(source, self.default_authority))
@@ -42,20 +42,22 @@ def build_digest(
 ) -> Digest:
     """Turn fetched Items into a Digest.
 
-    ``embedder`` and ``llm`` are not wired yet: Stories come from canonical-URL merging
-    and Picks from the no-LLM fallback (top Candidates by score).
+    ``embedder`` is not wired yet: Stories come from canonical-URL merging. ``llm``
+    chooses the Picks; without one (or if it fails) Picks are the top Candidates by score.
     """
     settings = settings or PipelineSettings()
     items = within_window(items, now, settings.window_hours)
     items = [replace(i, canonical_url=canonicalize(i.url)) for i in items]
     stories = merge_by_url(items, settings)
     stories = rank(stories, now, settings)
+    assign_ids(stories)
     candidates = stories[: settings.candidate_count]
-    picks = fallback_picks(candidates, settings.pick_count)
-    notes = [NO_LLM_NOTE]
+    selection = choose_picks(candidates, llm, settings.profile, settings.pick_count)
+    notes = [selection.note] if selection.note else []
     return Digest(
         date=now.date(),
-        picks=picks,
+        big_stories=selection.big_stories,
+        picks=selection.picks,
         footer=Footer(
             item_count=len(items),
             story_count=len(stories),
@@ -64,6 +66,8 @@ def build_digest(
         ),
         stories=stories,
         candidates=candidates,
+        llm_request=selection.request,
+        llm_reply=selection.reply,
     )
 
 
@@ -100,6 +104,7 @@ def rank(stories: list[Story], now: datetime, settings: PipelineSettings) -> lis
     return sorted(stories, key=lambda s: s.score, reverse=True)
 
 
-def fallback_picks(candidates: list[Story], count: int) -> list[Pick]:
-    """Picks without an LLM: top Candidates, seed title as headline, no blurb."""
-    return [Pick(story=s, headline=s.seed.title) for s in candidates[:count]]
+def assign_ids(stories: list[Story]) -> None:
+    """Ids ``s1``, ``s2``, ... in rank order; the LLM names Candidates by these."""
+    for n, story in enumerate(stories, start=1):
+        story.id = f"s{n}"

@@ -118,3 +118,23 @@ def test_footer_lists_skipped_sources():
     page = Page(render(a_digest(skipped_sources=["Reddit (no credentials)"])))
 
     assert "Skipped Sources: Reddit (no credentials)" in page.text
+
+
+def test_big_stories_come_first_with_a_badge_and_their_blurb():
+    digest = a_digest()
+    big_seed = make_item(source="Anthropic", url="https://anthropic.com/news/big", title="Big one")
+    digest.big_stories = [Pick(story=Story(items=[big_seed]), headline="Claude 9 ships", blurb="It changes things.")]
+    page = Page(render(digest))
+
+    assert ("Claude 9 ships", "https://anthropic.com/news/big") in page.links
+    assert "It changes things." in page.text
+    assert "Big Story" in page.text
+    assert page.text.index("Big Story") < page.text.index("Claude 9 ships") < page.text.index("Model X ships")
+    assert page.text.count("Big Story") == 1
+
+
+def test_a_digest_with_only_big_stories_does_not_say_no_picks():
+    big_seed = make_item(source="Anthropic", url="https://anthropic.com/news/big", title="Big one")
+    digest = Digest(date=date(2026, 12, 15), big_stories=[Pick(story=Story(items=[big_seed]), headline="Big")])
+
+    assert "No Picks today" not in Page(render(digest)).text

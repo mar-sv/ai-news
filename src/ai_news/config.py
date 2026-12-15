@@ -16,10 +16,12 @@ from typing import Any
 
 from dotenv import dotenv_values
 
+from ai_news.anthropic_llm import DEFAULT_MODEL
 from ai_news.pipeline import PipelineSettings
 
 DEFAULT_CONFIG = Path("config.toml")
 DEFAULT_ENV_FILE = Path(".env")
+DEFAULT_PROFILE = "profile.md"
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,7 @@ class Config:
     sources: Mapping[str, dict[str, Any]]
     raw: Mapping[str, Any] = field(default_factory=dict)
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
+    llm_model: str = DEFAULT_MODEL
 
     @property
     def window_hours(self) -> float:
@@ -47,12 +50,14 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
     with path.open("rb") as f:
         raw = tomllib.load(f)
     base = path.parent
+    llm = raw.get("llm", {})
 
     pipeline = PipelineSettings(
         window_hours=float(raw.get("window_hours", 36)),
         authority={k: float(v) for k, v in raw.get("authority", {}).items()},
         candidate_count=int(raw.get("candidates", {}).get("count", 30)),
         pick_count=int(raw.get("picks", {}).get("count", 7)),
+        profile=_profile(base, llm.get("profile")),
     )
     paths = raw.get("paths", {})
     return Config(
@@ -64,7 +69,16 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         sources=raw.get("sources", {}),
         raw=raw,
         secrets=_secrets(env_file),
+        llm_model=str(llm.get("model", DEFAULT_MODEL)),
     )
+
+
+def _profile(base: Path, configured: str | None) -> str:
+    """The Profile's text, verbatim. A configured file must exist; the default may be absent."""
+    path = base / (configured or DEFAULT_PROFILE)
+    if configured is None and not path.is_file():
+        return ""
+    return path.read_text(encoding="utf-8")
 
 
 def _secrets(env_file: str | Path | None) -> dict[str, str]:

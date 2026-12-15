@@ -7,6 +7,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.21.0",
     "httpx>=0.29.0",
     "python-dotenv>=1.2.4",
 ]

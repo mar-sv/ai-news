@@ -8,7 +8,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from ai_news.anthropic_llm import AnthropicLLM
 from ai_news.config import Config
+from ai_news.llm import LLM
 from ai_news.models import Digest
 from ai_news.pipeline import build_digest
 from ai_news.render import render
@@ -32,6 +34,7 @@ def run(
     *,
     dry_run: bool,
     sources: Sequence[Source] | None = None,
+    llm: LLM | None = None,
 ) -> RunResult:
     failed: list[str] = []
     skipped: list[str] = []
@@ -44,7 +47,7 @@ def run(
 
     store = Store(config.database)
     try:
-        digest = build_digest(fetched.items, now, store, embedder=None, llm=None, settings=config.pipeline)
+        digest = build_digest(fetched.items, now, store, embedder=None, llm=llm, settings=config.pipeline)
     finally:
         store.close()
     digest.footer.failed_sources = failed
@@ -58,6 +61,15 @@ def run(
     else:
         raise NotImplementedError("Sending is not implemented yet; run with --dry-run.")
     return result
+
+
+def create_llm(config: Config) -> LLM | None:
+    """Claude if ``ANTHROPIC_API_KEY`` is set, else None (Picks fall back to score order)."""
+    api_key = config.secret("ANTHROPIC_API_KEY")
+    if api_key is None:
+        log.warning("ANTHROPIC_API_KEY is not set: Picks will be the top Stories by score")
+        return None
+    return AnthropicLLM(api_key=api_key, model=config.llm_model)
 
 
 def write_html(html: str, output_dir: Path, digest: Digest) -> Path:

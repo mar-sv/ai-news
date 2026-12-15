@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from ai_news.app import run
+from ai_news.app import create_llm, run
 from ai_news.config import DEFAULT_CONFIG, DEFAULT_ENV_FILE, load_config
 
 
@@ -31,6 +31,6 @@ def main(argv: list[str] | None = None) -> int:
         logging.error("Sending is not implemented yet; run with --dry-run.")
         return 2
     # Local time: the Digest is dated by the local day it is sent on.
-    result = run(config, datetime.now().astimezone(), dry_run=True)
+    result = run(config, datetime.now().astimezone(), dry_run=True, llm=create_llm(config))
     print(result.output_path)
     return 0

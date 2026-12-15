@@ -12,7 +12,7 @@ REPO = Path(__file__).parent.parent
 def test_dry_run_uses_local_time_so_the_digest_is_dated_today(monkeypatch, tmp_path):
     seen = {}
 
-    def fake_run(config, now, *, dry_run):
+    def fake_run(config, now, *, dry_run, **_):
         seen["now"] = now
         return SimpleNamespace(output_path=tmp_path / "digest.html")
 

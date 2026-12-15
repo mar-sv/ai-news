@@ -14,6 +14,10 @@ uv run mypy
 
 Config lives in `config.toml`; secrets in env vars or `.env` (see `.env.example`).
 
+Picks are chosen by one Claude call (`[llm]` in `config.toml`) that reads your Profile,
+`profile.md`, verbatim: edit it to match your interests. Without `ANTHROPIC_API_KEY`, or if
+the call fails, Picks are the top Stories by score and the Digest footer says so.
+
 ### Adding a Source
 
 Add `src/ai_news/sources/<key>.py` exposing `create(settings, config) -> Source` (see
