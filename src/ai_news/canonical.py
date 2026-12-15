@@ -30,13 +30,15 @@ TRACKING_PARAMS = frozenset(
 _ARXIV_HOSTS = {"arxiv.org", "export.arxiv.org"}
 _ARXIV_PATH = re.compile(r"^/(?:abs|pdf|html)/(.+?)(?:v\d+)?(?:\.pdf)?/?$")
 _HF_PAPER_PATH = re.compile(r"^/papers/(\d{4}\.\d{4,5})(?:v\d+)?/?$")
+_GITHUB_REPO = re.compile(r"^(/[^/]+/[^/]+)(.*)$")  # /<owner>/<repo>, then the rest
 
 
 def canonicalize(url: str) -> str:
     """Normalize a URL so that trivially different links to the same page compare equal.
 
     Papers become ``arxiv:<id>`` whether linked via arXiv abs/pdf (any version) or
-    Hugging Face papers. Other URLs become ``https://host/path?query`` with the host
+    Hugging Face papers. GitHub owner and repo names are lowercased (GitHub ignores their
+    case; the rest of the path keeps it). Other URLs become ``https://host/path?query`` with the host
     lowercased, ``www.`` and tracking params stripped, no fragment, no trailing slash.
     A URL that cannot be parsed (bad port, broken IPv6 host) is returned stripped, as is.
     """
@@ -57,6 +59,8 @@ def _canonicalize(url: str) -> str:
         return f"arxiv:{m.group(1)}"
     if host == "huggingface.co" and (m := _HF_PAPER_PATH.match(path)):
         return f"arxiv:{m.group(1)}"
+    if host == "github.com" and (m := _GITHUB_REPO.match(path)):
+        path = m.group(1).lower() + m.group(2)
 
     if parts.port and parts.port not in (80, 443):
         host = f"{host}:{parts.port}"
