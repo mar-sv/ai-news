@@ -44,6 +44,16 @@ class Story:
     def canonical_urls(self) -> list[str]:
         return list(dict.fromkeys(i.canonical_url for i in self.items))
 
+    @property
+    def is_paper(self) -> bool:
+        """Whether the Story contains a paper Item (e.g. from HF Daily Papers)."""
+        return any(i.is_paper for i in self.items)
+
+    @property
+    def paper_upvotes(self) -> int:
+        """The highest engagement among its paper Items; 0 if it has none."""
+        return max((i.engagement or 0 for i in self.items if i.is_paper), default=0)
+
 
 @dataclass
 class Pick:
@@ -75,7 +85,7 @@ class Digest:
     date: date
     big_stories: list[Pick] = field(default_factory=list)
     picks: list[Pick] = field(default_factory=list)
-    paper_picks: list[Pick] = field(default_factory=list)  # not filled yet
+    paper_picks: list[Pick] = field(default_factory=list)
     footer: Footer = field(default_factory=Footer)
     # Not rendered; kept for run records and debugging.
     stories: list[Story] = field(default_factory=list)
