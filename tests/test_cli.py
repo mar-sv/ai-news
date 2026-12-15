@@ -15,7 +15,7 @@ def test_dry_run_uses_local_time_so_the_digest_is_dated_today(monkeypatch, tmp_p
 
     def fake_run(config, now, *, dry_run, **kwargs):
         seen["now"] = now
-        return SimpleNamespace(output_path=tmp_path / "digest.html")
+        return SimpleNamespace(output_path=tmp_path / "digest.html", all_sources_failed=False)
 
     monkeypatch.setattr(cli, "run", fake_run)
 
@@ -31,7 +31,9 @@ def test_debug_clusters_flag_reaches_the_run_with_the_production_embedder(monkey
 
     def fake_run(config, now, *, dry_run, embedder, debug_clusters, **_):
         seen.update(embedder=embedder, debug_clusters=debug_clusters)
-        return SimpleNamespace(output_path=tmp_path / "digest.html", clusters_path=tmp_path / "clusters.txt")
+        return SimpleNamespace(
+            output_path=tmp_path / "digest.html", clusters_path=tmp_path / "clusters.txt", all_sources_failed=False
+        )
 
     monkeypatch.setattr(cli, "run", fake_run)
     args = ["--dry-run", "--debug-clusters", "--config", str(REPO / "config.toml"), "--env-file", str(tmp_path / "x")]
@@ -45,6 +47,7 @@ def test_debug_clusters_flag_reaches_the_run_with_the_production_embedder(monkey
 
 def run_returning(monkeypatch, **result):
     seen: dict[str, object] = {}
+    result.setdefault("all_sources_failed", False)
 
     def fake_run(config, now, *, dry_run, embedder, debug_clusters, **_):
         seen["dry_run"] = dry_run
@@ -65,3 +68,15 @@ def test_a_failed_send_exits_non_zero(monkeypatch, tmp_path):
     run_returning(monkeypatch, sent=False, send_error="connection refused")
 
     assert cli.main(["--config", str(REPO / "config.toml"), "--env-file", str(tmp_path / "x")]) == 1
+
+
+def test_every_source_failing_exits_non_zero_even_when_the_digest_was_sent(monkeypatch, tmp_path):
+    run_returning(monkeypatch, sent=True, send_error=None, all_sources_failed=True)
+
+    assert cli.main(["--config", str(REPO / "config.toml"), "--env-file", str(tmp_path / "x")]) == 1
+
+
+def test_every_source_failing_exits_non_zero_on_a_dry_run_too(monkeypatch, tmp_path):
+    run_returning(monkeypatch, sent=False, send_error=None, all_sources_failed=True)
+
+    assert cli.main(["--dry-run", "--config", str(REPO / "config.toml"), "--env-file", str(tmp_path / "x")]) == 1

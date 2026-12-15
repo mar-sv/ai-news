@@ -1,4 +1,5 @@
-"""One run: fetch -> build_digest -> render -> write (dry run) or send -> record Seen Stories."""
+"""One run: fetch -> build_digest -> render -> write (dry run) or send -> record Seen Stories
+-> write the run record."""
 
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from ai_news.llm import LLM
 from ai_news.models import Digest
 from ai_news.pipeline import build_digest
 from ai_news.render import render
+from ai_news.run_record import prune_run_records, write_run_record
 from ai_news.sources import Source, fetch_all, load_sources
 from ai_news.store import Store
 
@@ -31,6 +33,11 @@ class RunResult:
     sent: bool = False
     send_error: str | None = None  # why sending failed; the CLI then exits non-zero
     clusters_path: Path | None = None
+    record_path: Path | None = None
+    # No enabled Source ran successfully and at least one failed; the CLI then exits non-zero.
+    # Skipped Sources (e.g. Reddit without credentials) are not failures, so a run where
+    # every Source was skipped is not "all failed"; failed + skipped with none fetched is.
+    all_sources_failed: bool = False
 
 
 def run(
@@ -49,6 +56,7 @@ def run(
     if sources is None:
         loaded = load_sources(config)
         sources, failed, skipped = loaded.sources, loaded.failed, loaded.skipped
+    sources = list(sources)
     fetched = fetch_all(sources, now)
     failed += fetched.failed
     skipped += fetched.skipped
@@ -60,7 +68,10 @@ def run(
         digest.footer.skipped_sources = skipped
 
         html = render(digest)
-        result = RunResult(digest=digest, html=html)
+        fetched_ok = len(sources) - len(fetched.failed) - len(fetched.skipped)
+        result = RunResult(digest=digest, html=html, all_sources_failed=bool(failed) and fetched_ok == 0)
+        if result.all_sources_failed:
+            log.error("Every enabled Source failed: %s", ", ".join(failed))
         if debug_clusters:
             result.clusters_path = write_clusters(digest, config.output_dir)
             log.info("Wrote Story clusters to %s", result.clusters_path)
@@ -69,9 +80,28 @@ def run(
             log.info("Dry run: wrote %s", result.output_path)
         else:
             send(result, config, mailer, store, now)
+        record(result, config, now, dry_run=dry_run)
     finally:
         store.close()
     return result
+
+
+def record(result: RunResult, config: Config, now: datetime, *, dry_run: bool) -> None:
+    """Write the run record and prune old ones. A failure here is logged, never fatal."""
+    try:
+        result.record_path = write_run_record(
+            result.digest,
+            config.runs_dir,
+            now,
+            dry_run=dry_run,
+            sent=result.sent,
+            send_error=result.send_error,
+            all_sources_failed=result.all_sources_failed,
+        )
+        log.info("Wrote run record %s", result.record_path)
+        prune_run_records(config.runs_dir, now)
+    except OSError:
+        log.exception("Could not write the run record to %s", config.runs_dir)
 
 
 def create_llm(config: Config) -> LLM | None:

@@ -52,6 +52,8 @@ recipient = ""
 [paths]
 output_dir = "out"
 database = "data/ai-news.db"
+# One JSON record per run (Stories, scores, Candidates, LLM call); kept 30 days.
+runs_dir = "runs"
 
 # One table per Source; the key is the module name under ai_news/sources/.
 [sources.hackernews]
