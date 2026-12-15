@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from ai_news.app import run
+from ai_news.app import create_llm, run
 from ai_news.config import DEFAULT_CONFIG, DEFAULT_ENV_FILE, load_config
 from ai_news.embedding import FastEmbedEmbedder
 
@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         datetime.now().astimezone(),
         dry_run=args.dry_run,
         embedder=FastEmbedEmbedder(),
+        llm=create_llm(config),
         debug_clusters=args.debug_clusters,
     )
     if args.dry_run:

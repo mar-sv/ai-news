@@ -203,3 +203,43 @@ def test_the_mailer_is_configured_from_smtp_env_settings(tmp_path, monkeypatch):
     mailer = create_mailer(load_config(REPO / "config.toml", env_file=env))
 
     assert (mailer.host, mailer.port, mailer.user, mailer.password) == ("smtp.gmail.com", 587, "me@example.com", "pw")
+
+
+class CannedLLM:
+    """Returns one canned JSON reply; records each prompt it is shown."""
+
+    def __init__(self, reply: str):
+        self.reply = reply
+        self.prompts: list[str] = []
+
+    def complete(self, system, prompt, schema):
+        self.prompts.append(prompt)
+        return self.reply
+
+
+def test_a_big_story_the_llm_flags_is_recorded_as_seen_after_a_successful_send(tmp_path):
+    config = a_config(tmp_path)
+    big_and_pick = CannedLLM(
+        '{"picks": [{"story_id": "s1", "headline": "Claude 9 is here", "blurb": "Big.", "big": true},'
+        ' {"story_id": "s2", "headline": "GPUs benchmarked", "blurb": "Fast.", "big": false}]}'
+    )
+
+    result = run(config, NOW, dry_run=False, sources=todays_sources(), mailer=FakeMailer(), llm=big_and_pick)
+
+    assert result.sent
+    assert [p.headline for p in result.digest.big_stories] == ["Claude 9 is here"]
+    assert sorted(seen_headlines(config)) == ["Claude 9 is here", "GPUs benchmarked"]
+
+
+def test_the_llm_is_shown_only_candidates_that_are_not_seen_stories(tmp_path):
+    config = a_config(tmp_path)
+    run(config, NOW, dry_run=False, sources=todays_sources()[:1], mailer=FakeMailer())  # both Stories now seen
+    sources = todays_sources()
+    sources[0].items.append(make_item(title="Fresh open-weight model", url="https://example.com/fresh"))
+    llm = CannedLLM('{"picks": []}')
+
+    run(config, NOW + timedelta(hours=1), dry_run=False, sources=sources, mailer=FakeMailer(), llm=llm)
+
+    [prompt] = llm.prompts
+    assert "Fresh open-weight model" in prompt
+    assert "Claude 9 released" not in prompt and "New GPU benchmark" not in prompt

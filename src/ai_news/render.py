@@ -8,11 +8,15 @@ from ai_news.models import Digest, Footer, Item, Pick
 
 FONT = "font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif"
 MUTED = "color:#6b7280"
+BADGE = (
+    "display:inline-block;margin:0 0 6px;padding:2px 8px;border-radius:4px;background:#dc2626;"
+    "color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase"
+)
 CARD = f"max-width:640px;background:#ffffff;border-radius:8px;{FONT};color:#111827"
 
 
 def render(digest: Digest) -> str:
-    sections = [_header(digest), _picks(digest.picks), _footer(digest.footer)]
+    sections = [_header(digest), _picks(digest.big_stories, digest.picks), _footer(digest.footer)]
     body = "\n".join(s for s in sections if s)
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -49,15 +53,17 @@ def _header(digest: Digest) -> str:
     )
 
 
-def _picks(picks: list[Pick]) -> str:
-    if not picks:
+def _picks(big_stories: list[Pick], picks: list[Pick]) -> str:
+    """Big Stories first, each with a badge, then the other Picks."""
+    if not big_stories and not picks:
         return _row(f'<p style="margin:0;{MUTED}">No Picks today.</p>')
-    return "\n".join(_pick(p) for p in picks)
+    return "\n".join([_pick(p, big=True) for p in big_stories] + [_pick(p) for p in picks])
 
 
-def _pick(pick: Pick) -> str:
+def _pick(pick: Pick, big: bool = False) -> str:
     seed = pick.story.seed
-    parts = [
+    parts = [f'<span style="{BADGE}">Big Story</span><br>'] if big else []
+    parts += [
         f'<a href="{escape(seed.url)}" style="font-size:17px;font-weight:600;'
         f'color:#1d4ed8;text-decoration:none">{escape(pick.headline)}</a>'
     ]

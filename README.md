@@ -19,6 +19,10 @@ Sending needs `[email] recipient` in `config.toml` and `SMTP_HOST`, `SMTP_PORT` 
 TLS, otherwise STARTTLS), `SMTP_USER` (also the sender) and `SMTP_PASSWORD`. A failed send
 exits 1 and records nothing.
 
+Picks are chosen by one Claude call (`[llm]` in `config.toml`) that reads your Profile,
+`profile.md`, verbatim: edit it to match your interests. Without `ANTHROPIC_API_KEY`, or if
+the call fails, Picks are the top Stories by score and the Digest footer says so.
+
 ### Adding a Source
 
 Add `src/ai_news/sources/<key>.py` exposing `create(settings, config) -> Source` (see

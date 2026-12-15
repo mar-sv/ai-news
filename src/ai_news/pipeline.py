@@ -17,10 +17,9 @@ from ai_news.canonical import canonicalize
 from ai_news.clustering import EPSILON, cluster, cosine
 from ai_news.embedding import Embedder
 from ai_news.llm import LLM
-from ai_news.models import Digest, Footer, Item, Pick, Story
+from ai_news.models import Digest, Footer, Item, Story
+from ai_news.picking import choose_picks
 from ai_news.store import SeenStory, Store
-
-NO_LLM_NOTE = "No LLM configured: Picks are the top Stories by score, without blurbs."
 
 
 @dataclass(frozen=True)
@@ -32,6 +31,7 @@ class PipelineSettings:
     pick_count: int = 7
     similarity_threshold: float = 0.85  # cosine; Items at or above it join one Story
     novelty_days: float = 14  # Stories sent within this many days are not sent again
+    profile: str = ""  # the Profile's Markdown, passed verbatim to the LLM
 
     def authority_of(self, source: str) -> float:
         return float(self.authority.get(source, self.default_authority))
@@ -47,8 +47,8 @@ def build_digest(
 ) -> Digest:
     """Turn fetched Items into a Digest.
 
-    Without an ``embedder`` Stories come from canonical-URL merging alone. ``llm`` is not
-    wired yet: Picks come from the no-LLM fallback (top Candidates by score).
+    Without an ``embedder`` Stories come from canonical-URL merging alone. ``llm``
+    chooses the Picks; without one (or if it fails) Picks are the top Candidates by score.
     """
     settings = settings or PipelineSettings()
     items = within_window(items, now, settings.window_hours)
@@ -60,11 +60,12 @@ def build_digest(
     assign_ids(stories)
     new, seen = drop_seen(stories, store.seen_stories(now - timedelta(days=settings.novelty_days)), settings)
     candidates = new[: settings.candidate_count]
-    picks = fallback_picks(candidates, settings.pick_count)
-    notes = [NO_LLM_NOTE]
+    selection = choose_picks(candidates, llm, settings.profile, settings.pick_count)
+    notes = [selection.note] if selection.note else []
     return Digest(
         date=now.date(),
-        picks=picks,
+        big_stories=selection.big_stories,
+        picks=selection.picks,
         footer=Footer(
             item_count=len(items),
             story_count=len(stories),
@@ -73,6 +74,8 @@ def build_digest(
         ),
         stories=stories,
         candidates=candidates,
+        llm_request=selection.request,
+        llm_reply=selection.reply,
         seen=seen,
     )
 
@@ -138,8 +141,3 @@ def drop_seen(
     for story in stories:
         (seen if is_seen(story) else new).append(story)
     return new, seen
-
-
-def fallback_picks(candidates: list[Story], count: int) -> list[Pick]:
-    """Picks without an LLM: top Candidates, seed title as headline, no blurb."""
-    return [Pick(story=s, headline=s.seed.title) for s in candidates[:count]]

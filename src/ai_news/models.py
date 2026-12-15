@@ -26,7 +26,7 @@ class Story:
     """A group of Items about the same event. ``items[0]`` is the seed Item."""
 
     items: list[Item]
-    id: str = ""  # stable within a run; how the LLM refers to a Candidate
+    id: str = ""  # "s1", "s2", ... in rank order; unique within a run; how the LLM names a Candidate
     distinct_sources: int = 0
     authority: float = 0.0  # max Authority over the Items
     age_hours: float = 0.0  # age of the newest Item
@@ -45,6 +45,8 @@ class Story:
 
 @dataclass
 class Pick:
+    """A Story chosen for the Digest, with its headline and "why it matters" blurb."""
+
     story: Story
     headline: str
     blurb: str | None = None
@@ -62,14 +64,20 @@ class Footer:
 
 @dataclass
 class Digest:
-    """One day's email: Big Stories, Picks, Paper Picks, plus a short footer."""
+    """One day's email: Big Stories, Picks, Paper Picks, plus a short footer.
+
+    ``big_stories``, ``picks`` and ``paper_picks`` never overlap: a Pick the LLM flags
+    Big goes only in ``big_stories``. Together they are everything the Digest sends.
+    """
 
     date: date
-    big_stories: list[Pick] = field(default_factory=list)  # not filled yet
+    big_stories: list[Pick] = field(default_factory=list)
     picks: list[Pick] = field(default_factory=list)
     paper_picks: list[Pick] = field(default_factory=list)  # not filled yet
     footer: Footer = field(default_factory=Footer)
     # Not rendered; kept for run records and debugging.
     stories: list[Story] = field(default_factory=list)
     candidates: list[Story] = field(default_factory=list)
+    llm_request: dict[str, str] = field(default_factory=dict)  # system + prompt; empty if no LLM call
+    llm_reply: str | None = None  # the LLM's raw reply, if it returned one
     seen: list[Story] = field(default_factory=list)  # dropped as Seen Stories

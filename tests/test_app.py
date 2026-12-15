@@ -2,7 +2,10 @@
 
 from pathlib import Path
 
-from ai_news.app import run
+import pytest
+
+from ai_news.anthropic_llm import AnthropicLLM
+from ai_news.app import create_llm, run
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped
 from tests.conftest import NOW, make_item
@@ -104,6 +107,48 @@ def test_authority_comes_only_from_config(tmp_path):
 
     assert config.pipeline.authority == {"Hacker News": 2}
     assert config.pipeline.authority_of("OpenAI") == 1.0  # unlisted Source: the default
+
+
+def test_shipped_config_names_the_model_and_loads_the_profile_verbatim():
+    config = load_config(REPO / "config.toml", env_file=None)
+
+    assert config.llm_model == "claude-sonnet-5-5"
+    assert config.pipeline.profile == (REPO / "profile.md").read_text(encoding="utf-8")
+    assert "open-weight" in config.pipeline.profile.lower()
+
+
+def test_a_missing_profile_file_fails_loudly(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[llm]\nprofile = "nope.md"\n', encoding="utf-8")
+
+    with pytest.raises(FileNotFoundError):
+        load_config(path, env_file=None)
+
+
+def test_the_llm_is_claude_only_when_an_api_key_is_set(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert create_llm(load_config(REPO / "config.toml", env_file=None)) is None
+
+    env = tmp_path / ".env"
+    env.write_text("ANTHROPIC_API_KEY=sk-test\n", encoding="utf-8")
+    llm = create_llm(load_config(REPO / "config.toml", env_file=env))  # builds a client; makes no call
+
+    assert isinstance(llm, AnthropicLLM)
+    assert llm.model == "claude-sonnet-5-5"
+
+
+def test_run_uses_the_given_llm(tmp_path):
+    config = a_config(tmp_path)
+    items = [make_item(title="Claude 9 released", url="https://example.com/c9")]
+
+    class OneBigPick:
+        def complete(self, system, prompt, schema):
+            return '{"picks": [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "big": true}]}'
+
+    result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", items)], llm=OneBigPick())
+
+    assert [p.headline for p in result.digest.big_stories] == ["Claude 9"]
+    assert "Big Story" in result.html and "Matters." in result.html
 
 
 def test_shipped_config_sets_the_similarity_threshold():

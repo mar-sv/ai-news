@@ -29,7 +29,7 @@ def test_dry_run_uses_local_time_so_the_digest_is_dated_today(monkeypatch, tmp_p
 def test_debug_clusters_flag_reaches_the_run_with_the_production_embedder(monkeypatch, tmp_path):
     seen: dict[str, object] = {}
 
-    def fake_run(config, now, *, dry_run, embedder, debug_clusters):
+    def fake_run(config, now, *, dry_run, embedder, debug_clusters, **_):
         seen.update(embedder=embedder, debug_clusters=debug_clusters)
         return SimpleNamespace(output_path=tmp_path / "digest.html", clusters_path=tmp_path / "clusters.txt")
 
@@ -46,7 +46,7 @@ def test_debug_clusters_flag_reaches_the_run_with_the_production_embedder(monkey
 def run_returning(monkeypatch, **result):
     seen: dict[str, object] = {}
 
-    def fake_run(config, now, *, dry_run, embedder, debug_clusters):
+    def fake_run(config, now, *, dry_run, embedder, debug_clusters, **_):
         seen["dry_run"] = dry_run
         return SimpleNamespace(output_path=None, clusters_path=None, **result)
 

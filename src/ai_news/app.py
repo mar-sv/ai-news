@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from ai_news.anthropic_llm import AnthropicLLM
 from ai_news.clustering import format_clusters
 from ai_news.config import Config
 from ai_news.delivery import DeliveryError, Mailer, create_mailer, subject_for
 from ai_news.embedding import Embedder
+from ai_news.llm import LLM
 from ai_news.models import Digest
 from ai_news.pipeline import build_digest
 from ai_news.render import render
@@ -39,6 +41,7 @@ def run(
     sources: Sequence[Source] | None = None,
     embedder: Embedder | None = None,
     debug_clusters: bool = False,
+    llm: LLM | None = None,
     mailer: Mailer | None = None,
 ) -> RunResult:
     failed: list[str] = []
@@ -52,7 +55,7 @@ def run(
 
     store = Store(config.database)
     try:
-        digest = build_digest(fetched.items, now, store, embedder=embedder, llm=None, settings=config.pipeline)
+        digest = build_digest(fetched.items, now, store, embedder=embedder, llm=llm, settings=config.pipeline)
         digest.footer.failed_sources = failed
         digest.footer.skipped_sources = skipped
 
@@ -69,6 +72,15 @@ def run(
     finally:
         store.close()
     return result
+
+
+def create_llm(config: Config) -> LLM | None:
+    """Claude if ``ANTHROPIC_API_KEY`` is set, else None (Picks fall back to score order)."""
+    api_key = config.secret("ANTHROPIC_API_KEY")
+    if api_key is None:
+        log.warning("ANTHROPIC_API_KEY is not set: Picks will be the top Stories by score")
+        return None
+    return AnthropicLLM(api_key=api_key, model=config.llm_model)
 
 
 def send(result: RunResult, config: Config, mailer: Mailer | None, store: Store, now: datetime) -> None:

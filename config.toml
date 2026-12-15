@@ -39,6 +39,12 @@ count = 30
 [picks]
 count = 7
 
+# The one Claude call that chooses Picks. The key comes from ANTHROPIC_API_KEY; without
+# it, Picks are the top Stories by score. The Profile file is passed to Claude verbatim.
+[llm]
+model = "claude-sonnet-5-5"
+profile = "profile.md"
+
 # The Digest goes to this one address. Sender and SMTP settings come from env / .env.
 [email]
 recipient = ""

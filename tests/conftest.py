@@ -16,6 +16,7 @@ def make_item(
     title: str | None = None,
     engagement: int | None = None,
     discussion_url: str | None = None,
+    summary: str | None = None,
 ) -> Item:
     return Item(
         source=source,
@@ -24,6 +25,7 @@ def make_item(
         published=NOW - timedelta(hours=hours_ago),
         engagement=engagement,
         discussion_url=discussion_url,
+        summary=summary,
     )
 
 

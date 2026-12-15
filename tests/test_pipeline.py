@@ -1,7 +1,7 @@
 """Pipeline seam: build_digest(items, now, store, embedder, llm) -> Digest.
 
-No embedder or LLM is wired yet (#3, #4), so Stories come from canonical-URL merging
-and Picks come from the no-LLM fallback.
+No embedder is wired yet (#4) and these tests pass no LLM, so Stories come from
+canonical-URL merging and Picks come from the no-LLM fallback. LLM Picks: test_llm_picks.py.
 """
 
 import pytest
