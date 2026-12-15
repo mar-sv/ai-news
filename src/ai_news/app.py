@@ -1,4 +1,4 @@
-"""One run: fetch -> build_digest -> render -> write (dry run) or send."""
+"""One run: fetch -> build_digest -> render -> write (dry run) or send -> record Seen Stories."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ai_news.clustering import format_clusters
 from ai_news.config import Config
+from ai_news.delivery import DeliveryError, Mailer, create_mailer, subject_for
 from ai_news.embedding import Embedder
 from ai_news.models import Digest
 from ai_news.pipeline import build_digest
@@ -26,6 +27,7 @@ class RunResult:
     html: str
     output_path: Path | None = None
     sent: bool = False
+    send_error: str | None = None  # why sending failed; the CLI then exits non-zero
     clusters_path: Path | None = None
 
 
@@ -37,6 +39,7 @@ def run(
     sources: Sequence[Source] | None = None,
     embedder: Embedder | None = None,
     debug_clusters: bool = False,
+    mailer: Mailer | None = None,
 ) -> RunResult:
     failed: list[str] = []
     skipped: list[str] = []
@@ -50,22 +53,39 @@ def run(
     store = Store(config.database)
     try:
         digest = build_digest(fetched.items, now, store, embedder=embedder, llm=None, settings=config.pipeline)
+        digest.footer.failed_sources = failed
+        digest.footer.skipped_sources = skipped
+
+        html = render(digest)
+        result = RunResult(digest=digest, html=html)
+        if debug_clusters:
+            result.clusters_path = write_clusters(digest, config.output_dir)
+            log.info("Wrote Story clusters to %s", result.clusters_path)
+        if dry_run:
+            result.output_path = write_html(html, config.output_dir, digest)
+            log.info("Dry run: wrote %s", result.output_path)
+        else:
+            send(result, config, mailer, store, now)
     finally:
         store.close()
-    digest.footer.failed_sources = failed
-    digest.footer.skipped_sources = skipped
-
-    html = render(digest)
-    result = RunResult(digest=digest, html=html)
-    if debug_clusters:
-        result.clusters_path = write_clusters(digest, config.output_dir)
-        log.info("Wrote Story clusters to %s", result.clusters_path)
-    if dry_run:
-        result.output_path = write_html(html, config.output_dir, digest)
-        log.info("Dry run: wrote %s", result.output_path)
-    else:
-        raise NotImplementedError("Sending is not implemented yet; run with --dry-run.")
     return result
+
+
+def send(result: RunResult, config: Config, mailer: Mailer | None, store: Store, now: datetime) -> None:
+    """Email the Digest; only after a successful send record its Picks as Seen Stories."""
+    digest = result.digest
+    try:
+        if not config.recipient:
+            raise DeliveryError(f"No recipient: set [email] recipient in {config.path}")
+        mailer = mailer or create_mailer(config)
+        mailer.send(to=config.recipient, subject=subject_for(digest.date), html=result.html)
+    except Exception as e:
+        result.send_error = str(e) or type(e).__name__
+        log.error("Sending the Digest failed: %s", result.send_error)
+        return
+    result.sent = True
+    log.info("Sent the Digest to %s", config.recipient)
+    store.add_seen_stories(digest.big_stories + digest.picks + digest.paper_picks, sent_at=now)
 
 
 def write_html(html: str, output_dir: Path, digest: Digest) -> Path:
