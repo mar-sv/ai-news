@@ -1,0 +1,30 @@
+[project]
+name = "ai-news"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "mar-sv", email = "masv@dhigroup.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.29.0",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+ai-news = "ai_news:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
