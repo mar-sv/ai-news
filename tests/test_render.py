@@ -9,30 +9,39 @@ from tests.conftest import make_item
 
 
 class Page(HTMLParser):
-    """Collects visible text and (link text, href) pairs."""
+    """Collects visible text, (link text, href) pairs and heading texts."""
 
     def __init__(self, html: str) -> None:
         super().__init__()
         self.text_parts: list[str] = []
         self.links: list[tuple[str, str]] = []
         self.tags: set[str] = set()
+        self.headings: list[str] = []
         self._href: str | None = None
+        self._heading: list[str] | None = None
         self._link_text: list[str] = []
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         self.tags.add(tag)
+        if tag in ("h1", "h2", "h3"):
+            self._heading = []
         if tag == "a":
             self._href = dict(attrs).get("href")
             self._link_text = []
 
     def handle_endtag(self, tag):
+        if tag in ("h1", "h2", "h3") and self._heading is not None:
+            self.headings.append(" ".join("".join(self._heading).split()))
+            self._heading = None
         if tag == "a" and self._href is not None:
             self.links.append((" ".join("".join(self._link_text).split()), self._href))
             self._href = None
 
     def handle_data(self, data):
         self.text_parts.append(data)
+        if self._heading is not None:
+            self._heading.append(data)
         if self._href is not None:
             self._link_text.append(data)
 
@@ -159,9 +168,10 @@ def test_paper_picks_get_a_papers_section_after_the_picks_and_before_the_footer(
     assert ("A point tracker becomes a robot policy", "https://arxiv.org/abs/2612.22942") in page.links
     assert ("HF Daily Papers · 23", "https://huggingface.co/papers/2612.22942") in page.links
     assert "Cheap to train." in page.text
+    assert "Papers" in page.headings
     text = page.text
     assert text.index("Model X ships") < text.index("Papers") < text.index("A point tracker") < text.index("214 Items")
 
 
 def test_the_papers_section_is_omitted_without_paper_picks():
-    assert "Papers" not in Page(render(a_digest())).text
+    assert "Papers" not in Page(render(a_digest())).headings

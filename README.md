@@ -59,8 +59,8 @@ uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.
    - set `[email] recipient` to your address (sending fails without it);
    - replace `YOUR_REDDIT_USERNAME` in `[sources.reddit] user_agent` with your Reddit username.
 4. Check it end to end: `uv run ai-news --dry-run` (also downloads the embedding model to
-   `[paths] model_cache`, by default `data/models/`; the cron user must be able to write there), then once without `--dry-run` to see an email
-   arrive.
+   `[paths] model_cache`, by default `data/models/`; the cron user must be able to write
+   there), then once without `--dry-run` to see an email arrive.
 5. Add one cron line (`crontab -e`). cron's `PATH` is minimal, so give uv's full path
    (`which uv`), and `cd` first: `config.toml` and `.env` are read from the working directory.
 

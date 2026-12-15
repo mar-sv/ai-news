@@ -18,7 +18,7 @@ from ai_news.llm import LLM
 from ai_news.models import Digest
 from ai_news.pipeline import build_digest
 from ai_news.render import render
-from ai_news.run_record import prune_run_records, write_run_record
+from ai_news.run_record import prune_run_records, write_failed_run_record, write_run_record
 from ai_news.sources import Source, fetch_all, load_sources
 from ai_news.store import Store
 
@@ -53,54 +53,82 @@ def run(
 ) -> RunResult:
     failed: list[str] = []
     skipped: list[str] = []
-    if sources is None:
-        loaded = load_sources(config)
-        sources, failed, skipped = loaded.sources, loaded.failed, loaded.skipped
-    sources = list(sources)
-    fetched = fetch_all(sources, now)
-    failed += fetched.failed
-    skipped += fetched.skipped
-
-    store = Store(config.database)
+    result: RunResult | None = None
+    error: str | None = None
     try:
-        digest = build_digest(fetched.items, now, store, embedder=embedder, llm=llm, settings=config.pipeline)
-        digest.footer.failed_sources = failed
-        digest.footer.skipped_sources = skipped
+        if sources is None:
+            loaded = load_sources(config)
+            sources, failed, skipped = loaded.sources, loaded.failed, loaded.skipped
+        sources = list(sources)
+        fetched = fetch_all(sources, now)
+        failed += fetched.failed
+        skipped += fetched.skipped
 
-        html = render(digest)
-        fetched_ok = len(sources) - len(fetched.failed) - len(fetched.skipped)
-        result = RunResult(digest=digest, html=html, all_sources_failed=bool(failed) and fetched_ok == 0)
-        if result.all_sources_failed:
-            log.error("Every enabled Source failed: %s", ", ".join(failed))
-        if debug_clusters:
-            result.clusters_path = write_clusters(digest, config.output_dir)
-            log.info("Wrote Story clusters to %s", result.clusters_path)
-        if dry_run:
-            result.output_path = write_html(html, config.output_dir, digest)
-            log.info("Dry run: wrote %s", result.output_path)
-        else:
-            send(result, config, mailer, store, now)
-        record(result, config, now, dry_run=dry_run)
+        store = Store(config.database)
+        try:
+            digest = build_digest(fetched.items, now, store, embedder=embedder, llm=llm, settings=config.pipeline)
+            digest.footer.failed_sources = failed
+            digest.footer.skipped_sources = skipped
+
+            html = render(digest)
+            fetched_ok = len(sources) - len(fetched.failed) - len(fetched.skipped)
+            result = RunResult(digest=digest, html=html, all_sources_failed=bool(failed) and fetched_ok == 0)
+            if result.all_sources_failed:
+                log.error("Every enabled Source failed: %s", ", ".join(failed))
+            if debug_clusters:
+                result.clusters_path = write_clusters(digest, config.output_dir)
+                log.info("Wrote Story clusters to %s", result.clusters_path)
+            if dry_run:
+                result.output_path = write_html(html, config.output_dir, digest)
+                log.info("Dry run: wrote %s", result.output_path)
+            else:
+                send(result, config, mailer, store, now)
+        finally:
+            store.close()
+    except BaseException as e:
+        error = f"{type(e).__name__}: {e}"
+        raise
     finally:
-        store.close()
+        # Every run leaves a record, even one that crashed.
+        record(result, config, now, dry_run=dry_run, failed=failed, skipped=skipped, error=error)
+    assert result is not None  # set on every path that does not raise
     return result
 
 
-def record(result: RunResult, config: Config, now: datetime, *, dry_run: bool) -> None:
-    """Write the run record and prune old ones. A failure here is logged, never fatal."""
+def record(
+    result: RunResult | None,
+    config: Config,
+    now: datetime,
+    *,
+    dry_run: bool,
+    failed: list[str],
+    skipped: list[str],
+    error: str | None = None,
+) -> None:
+    """Write the run record and prune old ones. A failure here is logged, never fatal.
+
+    Without a ``result`` (the run crashed before the Digest existed) the record is minimal.
+    """
     try:
-        result.record_path = write_run_record(
-            result.digest,
-            config.runs_dir,
-            now,
-            dry_run=dry_run,
-            sent=result.sent,
-            send_error=result.send_error,
-            all_sources_failed=result.all_sources_failed,
-        )
-        log.info("Wrote run record %s", result.record_path)
+        if result is None:
+            path = write_failed_run_record(
+                config.runs_dir, now, dry_run=dry_run, failed=failed, skipped=skipped, error=error
+            )
+        else:
+            path = result.record_path = write_run_record(
+                result.digest,
+                config.runs_dir,
+                now,
+                dry_run=dry_run,
+                sent=result.sent,
+                send_error=result.send_error,
+                all_sources_failed=result.all_sources_failed,
+                error=error,
+            )
+        log.info("Wrote run record %s", path)
         prune_run_records(config.runs_dir, now)
-    except OSError:
+    except Exception:
+        # Broad on purpose: the email may already have gone out; a record problem must not fail the run.
         log.exception("Could not write the run record to %s", config.runs_dir)
 
 

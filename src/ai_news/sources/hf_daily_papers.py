@@ -50,9 +50,10 @@ def _item(entry: dict[str, Any]) -> Item | None:
     arxiv_id = paper.get("id")
     title = " ".join(str(paper.get("title") or entry.get("title") or "").split())
     # When the paper reached Daily Papers, not its arXiv date: papers often arrive days later.
-    published = paper.get("submittedOnDailyAt") or entry.get("publishedAt")
-    if not isinstance(arxiv_id, str) or not arxiv_id or not title or not isinstance(published, str):
-        log.warning("HF Daily Papers: skipping an entry without id, title or date: %r", arxiv_id)
+    # The API truncates submittedOnDailyAt to the day (00:00 UTC), so this is a day, not a time.
+    published = _date(paper.get("submittedOnDailyAt") or entry.get("publishedAt"))
+    if not isinstance(arxiv_id, str) or not arxiv_id or not title or published is None:
+        log.warning("HF Daily Papers: skipping an entry without id, title or a readable date: %r", arxiv_id)
         return None
     summary = " ".join(str(paper.get("summary") or entry.get("summary") or "").split()) or None
     upvotes = paper.get("upvotes")
@@ -60,12 +61,21 @@ def _item(entry: dict[str, Any]) -> Item | None:
         source=NAME,
         title=title,
         url=ARXIV_URL.format(arxiv_id),
-        published=datetime.fromisoformat(published),
+        published=published,
         summary=summary,
         engagement=upvotes if isinstance(upvotes, int) else 0,
         is_paper=True,
         discussion_url=PAPER_PAGE.format(arxiv_id),
     )
+
+
+def _date(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 def create(settings: dict[str, Any], config: Config) -> HFDailyPapers:

@@ -244,14 +244,15 @@ def test_each_run_prunes_run_records_older_than_30_days(tmp_path):
     runs = tmp_path / "runs"
     runs.mkdir()
     old = runs / "run-2026-11-14T060000.json"  # 31 days before NOW
+    old_same_second = runs / "run-2026-11-14T060000-2.json"
     recent = runs / "run-2026-11-16T060000.json"  # 29 days before NOW
     unrelated = runs / "notes.json"
-    for path in (old, recent, unrelated):
+    for path in (old, old_same_second, recent, unrelated):
         path.write_text("{}", encoding="utf-8")
 
     result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
 
-    assert not old.exists()
+    assert not old.exists() and not old_same_second.exists()
     assert recent.exists() and unrelated.exists()
     assert result.record_path is not None and result.record_path.exists()
 
@@ -335,3 +336,69 @@ def test_the_run_record_shows_paper_candidates_and_paper_picks(tmp_path):
     assert [p for p in record["picks"] if p["kind"] == "paper"] == [
         {"story_id": paper_ids[0], "headline": "A paper", "blurb": None, "kind": "paper"}
     ]
+
+
+def records(tmp_path):
+    import json
+
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((tmp_path / "runs").glob("run-*.json"))]
+
+
+def test_a_run_that_crashes_before_the_digest_exists_still_writes_a_minimal_record(tmp_path, monkeypatch):
+    import ai_news.app
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(ai_news.app, "build_digest", crash)
+    sources = [FakeSource("Reddit", error=RuntimeError("503")), FakeSource("Lab", error=SourceSkipped("no creds"))]
+
+    with pytest.raises(RuntimeError, match="boom"):
+        run(a_config(tmp_path), NOW, dry_run=True, sources=sources)
+
+    [record] = records(tmp_path)
+    assert record["run_at"] == NOW.isoformat()
+    assert record["failed_sources"] == ["Reddit"]
+    assert record["skipped_sources"] == ["Lab (no creds)"]
+    assert "boom" in record["error"]
+
+
+def test_a_run_that_crashes_after_the_digest_exists_writes_the_full_record_with_the_error(tmp_path):
+    config = a_config(tmp_path)
+    (tmp_path / "out").write_text("not a directory", encoding="utf-8")  # writing the Digest fails
+
+    with pytest.raises(OSError):
+        run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item(title="Claude 9 released")])])
+
+    [record] = records(tmp_path)
+    assert record["error"]
+    assert record["stories"][0]["items"][0]["title"] == "Claude 9 released"
+
+
+def test_a_normal_run_record_has_no_error(tmp_path):
+    result = run(a_config(tmp_path), NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+
+    assert read_record(result)["error"] is None
+
+
+def test_a_failed_record_write_is_logged_and_does_not_fail_the_run(tmp_path, caplog):
+    path = tmp_path / "config.toml"
+    path.write_text('[paths]\noutput_dir = "out"\nruns_dir = "taken"\n', encoding="utf-8")
+    (tmp_path / "taken").write_text("a file, not a directory", encoding="utf-8")
+
+    result = run(
+        load_config(path, env_file=None), NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])]
+    )
+
+    assert result.record_path is None
+    assert result.output_path is not None and result.output_path.exists()
+    assert "Could not write the run record" in caplog.text
+
+
+def test_two_runs_in_the_same_second_keep_both_records(tmp_path):
+    config = a_config(tmp_path)
+    first = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+    second = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+
+    assert first.record_path != second.record_path
+    assert len(records(tmp_path)) == 2

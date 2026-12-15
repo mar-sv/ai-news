@@ -84,13 +84,41 @@ class Store:
         self._create_known_anthropic_urls()
         rows = self.conn.execute(
             "SELECT url, first_seen, title, published, summary FROM known_anthropic_urls "
-            "WHERE title IS NOT NULL AND published IS NOT NULL ORDER BY first_seen, url"
+            "WHERE title IS NOT NULL AND published IS NOT NULL"
         ).fetchall()
-        return [
-            KnownAnthropicPost(url, title, datetime.fromisoformat(published), summary)
+        recent = sorted(
+            (datetime.fromisoformat(first_seen), url, title, published, summary)
             for url, first_seen, title, published, summary in rows
             if datetime.fromisoformat(first_seen) >= since
+        )
+        return [
+            KnownAnthropicPost(url, title, datetime.fromisoformat(published), summary)
+            for _, url, title, published, summary in recent
         ]
+
+    def count_anthropic_fetch_failure(self, url: str) -> int:
+        """Add one failed fetch of a new Anthropic post page; returns its failures so far."""
+        self._create_anthropic_fetch_failures()
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO anthropic_fetch_failures (url, failures) VALUES (?, 1) "
+                "ON CONFLICT(url) DO UPDATE SET failures = failures + 1",
+                (url,),
+            )
+        (failures,) = self.conn.execute(
+            "SELECT failures FROM anthropic_fetch_failures WHERE url = ?", (url,)
+        ).fetchone()
+        return int(failures)
+
+    def clear_anthropic_fetch_failures(self, urls: Iterable[str]) -> None:
+        self._create_anthropic_fetch_failures()
+        with self.conn:
+            self.conn.executemany("DELETE FROM anthropic_fetch_failures WHERE url = ?", [(u,) for u in urls])
+
+    def _create_anthropic_fetch_failures(self) -> None:
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS anthropic_fetch_failures (url TEXT PRIMARY KEY, failures INTEGER NOT NULL)"
+        )
 
     def _create_known_anthropic_urls(self) -> None:
         self.conn.execute(

@@ -4,7 +4,8 @@ The LLM returns up to ``pick_count`` Picks and up to ``paper_count`` Paper Picks
 with a rewritten headline, a short "why it matters" blurb and a Big flag. Its reply is
 validated here, the same way for both: unknown or duplicate story ids and malformed
 entries are dropped, and only the first ``count`` are kept. A Paper Pick must be a
-paper Candidate and not already a Pick. If the call raises or the reply is unusable,
+paper Candidate and not already a Pick. A Paper Pick flagged Big moves to Big Stories
+but still uses one of the ``paper_count`` slots. If the call raises or the reply is unusable,
 the Picks fall back to the top Candidates by score and the Paper Picks to the top
 paper Candidates by upvotes.
 """
@@ -92,7 +93,8 @@ class Selection:
 def choose_picks(candidates: list[Story], llm: LLM | None, profile: str, count: int, paper_count: int = 0) -> Selection:
     """Big Stories, Picks and Paper Picks for the Digest; they never overlap.
 
-    A Pick or Paper Pick the LLM flags Big goes only in ``big_stories``.
+    A Pick or Paper Pick the LLM flags Big goes only in ``big_stories``; it still counts
+    against ``count`` or ``paper_count``.
     """
     if llm is None:
         return _fallback(Selection(note=NO_LLM_NOTE), candidates, count, paper_count)
