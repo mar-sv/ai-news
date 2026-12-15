@@ -7,4 +7,6 @@ __pycache__/
 .env
 /out/
 /data/
+/runs/
+/logs/
 .claude/worktrees/

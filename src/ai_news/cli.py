@@ -1,4 +1,7 @@
-"""Command-line entrypoint: ``uv run ai-news`` (sends) or ``uv run ai-news --dry-run``."""
+"""Command-line entrypoint: ``uv run ai-news`` (sends) or ``uv run ai-news --dry-run``.
+
+Exits 1 if every enabled Source failed (dry run included) or sending failed; else 0.
+"""
 
 from __future__ import annotations
 
@@ -44,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
         print(result.output_path)
     if args.debug_clusters:
         print(result.clusters_path)
+    if result.all_sources_failed:
+        return 1  # no Source ran: the Digest (sent or written) is empty
     if not args.dry_run and not result.sent:
         return 1  # sending failed: nothing was recorded as seen
     return 0
