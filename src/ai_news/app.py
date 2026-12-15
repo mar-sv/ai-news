@@ -1,0 +1,67 @@
+"""One run: fetch -> build_digest -> render -> write (dry run) or send."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from ai_news.config import Config
+from ai_news.models import Digest
+from ai_news.pipeline import build_digest
+from ai_news.render import render
+from ai_news.sources import Source, fetch_all, load_sources
+from ai_news.store import Store
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class RunResult:
+    digest: Digest
+    html: str
+    output_path: Path | None = None
+    sent: bool = False
+
+
+def run(
+    config: Config,
+    now: datetime,
+    *,
+    dry_run: bool,
+    sources: Sequence[Source] | None = None,
+) -> RunResult:
+    failed: list[str] = []
+    skipped: list[str] = []
+    if sources is None:
+        loaded = load_sources(config)
+        sources, failed, skipped = loaded.sources, loaded.failed, loaded.skipped
+    fetched = fetch_all(sources, now)
+    failed += fetched.failed
+    skipped += fetched.skipped
+
+    store = Store(config.database)
+    try:
+        digest = build_digest(fetched.items, now, store, embedder=None, llm=None, settings=config.pipeline)
+    finally:
+        store.close()
+    digest.footer.failed_sources = failed
+    digest.footer.skipped_sources = skipped
+
+    html = render(digest)
+    result = RunResult(digest=digest, html=html)
+    if dry_run:
+        result.output_path = write_html(html, config.output_dir, digest)
+        log.info("Dry run: wrote %s", result.output_path)
+    else:
+        raise NotImplementedError("Sending is not implemented yet; run with --dry-run.")
+    return result
+
+
+def write_html(html: str, output_dir: Path, digest: Digest) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / f"digest-{digest.date.isoformat()}.html"
+    path.write_text(html, encoding="utf-8")
+    return path

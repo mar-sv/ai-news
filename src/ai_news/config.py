@@ -1,0 +1,74 @@
+"""Config: one TOML file for everything tunable; secrets from env / ``.env``.
+
+Each ``[sources.<key>]`` table is handed as-is to that Source's ``create``, so a Source
+reads its own settings without changes here. ``raw`` keeps the whole TOML document
+for features that own their own table.
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from dotenv import dotenv_values
+
+from ai_news.pipeline import PipelineSettings
+
+DEFAULT_CONFIG = Path("config.toml")
+DEFAULT_ENV_FILE = Path(".env")
+
+
+@dataclass(frozen=True)
+class Config:
+    path: Path
+    pipeline: PipelineSettings
+    ai_keywords: list[str]
+    output_dir: Path
+    database: Path
+    sources: Mapping[str, dict[str, Any]]
+    raw: Mapping[str, Any] = field(default_factory=dict)
+    secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
+
+    @property
+    def window_hours(self) -> float:
+        return self.pipeline.window_hours
+
+    def secret(self, name: str) -> str | None:
+        """A secret from the environment, falling back to ``.env``. Empty counts as missing."""
+        return self.secrets.get(name) or None
+
+
+def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None = DEFAULT_ENV_FILE) -> Config:
+    path = Path(path).resolve()
+    with path.open("rb") as f:
+        raw = tomllib.load(f)
+    base = path.parent
+
+    pipeline = PipelineSettings(
+        window_hours=float(raw.get("window_hours", 36)),
+        authority={k: float(v) for k, v in raw.get("authority", {}).items()},
+        candidate_count=int(raw.get("candidates", {}).get("count", 30)),
+        pick_count=int(raw.get("picks", {}).get("count", 7)),
+    )
+    paths = raw.get("paths", {})
+    return Config(
+        path=path,
+        pipeline=pipeline,
+        ai_keywords=list(raw.get("ai_keywords", [])),
+        output_dir=base / paths.get("output_dir", "out"),
+        database=base / paths.get("database", "data/ai-news.db"),
+        sources=raw.get("sources", {}),
+        raw=raw,
+        secrets=_secrets(env_file),
+    )
+
+
+def _secrets(env_file: str | Path | None) -> dict[str, str]:
+    from_file: dict[str, str] = {}
+    if env_file is not None and Path(env_file).is_file():
+        from_file = {k: v for k, v in dotenv_values(env_file).items() if v is not None}
+    return {**from_file, **os.environ}

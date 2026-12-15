@@ -1,0 +1,110 @@
+"""Sources: one module per Source, all behind the same interface.
+
+A Source module in this package named ``<key>`` (matching ``[sources.<key>]`` in the
+config) must expose:
+
+- ``NAME: str``: the display name, also the key into the Authority table. Failures and
+  skips are reported under it.
+- ``create(settings: dict, config: Config) -> Source``.
+
+Modules are discovered by name, so adding a Source never edits this file.
+
+A Source that cannot run for an expected reason (e.g. missing credentials) raises
+``SourceSkipped("<reason>")`` from ``create`` or ``fetch``; it is listed under
+"Skipped Sources" in the Digest footer instead of "Failed Sources".
+
+HTTP stays in ``fetch``; ``parse(raw)`` is pure and tested against saved fixtures.
+"""
+
+from __future__ import annotations
+
+import importlib
+import logging
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Protocol
+
+from ai_news.models import Item
+
+if TYPE_CHECKING:
+    from ai_news.config import Config
+
+log = logging.getLogger(__name__)
+
+
+class Source(Protocol):
+    name: str  # display name, also the key into the Authority table
+
+    def fetch(self, now: datetime) -> Any:
+        """Do the HTTP and return the raw response for ``parse``."""
+        ...
+
+    def parse(self, raw: Any) -> list[Item]:
+        """Turn a raw response into Items. No I/O."""
+        ...
+
+
+class SourceSkipped(Exception):
+    """Raised by a Source's ``create`` or ``fetch`` when it deliberately does not run.
+
+    The message is the reason shown in the footer, e.g. ``"no credentials"``.
+    """
+
+
+@dataclass
+class LoadResult:
+    sources: list[Source] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+
+
+@dataclass
+class FetchResult:
+    items: list[Item] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+
+
+def skip_label(name: str, skipped: SourceSkipped) -> str:
+    reason = str(skipped)
+    return f"{name} ({reason})" if reason else name
+
+
+def load_sources(config: Config) -> LoadResult:
+    """Build every enabled Source; a Source that fails or skips is recorded, not raised."""
+    result = LoadResult()
+    for key, settings in config.sources.items():
+        if not settings.get("enabled", True):
+            continue
+        name = key
+        try:
+            module = importlib.import_module(f"{__name__}.{key}")
+            name = getattr(module, "NAME", key)
+            result.sources.append(module.create(settings, config))
+        except SourceSkipped as skipped:
+            log.info("Source %s skipped: %s", name, skipped)
+            result.skipped.append(skip_label(name, skipped))
+        except Exception:
+            log.exception("Source %s could not be created", name)
+            result.failed.append(name)
+    return result
+
+
+def fetch_all(sources: Iterable[Source], now: datetime) -> FetchResult:
+    """Fetch and parse each Source in isolation: one failure is recorded, the run goes on."""
+    result = FetchResult()
+    for source in sources:
+        try:
+            items = source.parse(source.fetch(now))
+        except SourceSkipped as skipped:
+            log.info("Source %s skipped: %s", source.name, skipped)
+            result.skipped.append(skip_label(source.name, skipped))
+            continue
+        except Exception:
+            log.exception("Source %s failed", source.name)
+            result.failed.append(source.name)
+            continue
+        log.info("Source %s: %d items", source.name, len(items))
+        result.items.extend(items)
+    return result
