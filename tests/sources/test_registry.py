@@ -36,9 +36,9 @@ def fake_module(monkeypatch):
 def test_shipped_config_loads_hacker_news_without_fetching():
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
-    assert [type(s) for s in loaded.sources] == [HackerNews]
+    assert HackerNews in [type(s) for s in loaded.sources]
     assert loaded.failed == []
-    assert loaded.skipped == []
+    assert set(loaded.skipped) <= {"Reddit (no credentials)"}  # skipped without credentials
 
 
 def test_unknown_source_key_is_recorded_as_failed(tmp_path):

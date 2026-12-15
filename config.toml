@@ -40,3 +40,12 @@ database = "data/ai-news.db"
 [sources.hackernews]
 enabled = true
 min_points = 50
+
+# App-only OAuth; needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in env / .env, otherwise
+# skipped and noted in the footer. No keyword filter. All subreddits are one Source.
+[sources.reddit]
+enabled = true
+subreddits = ["LocalLLaMA", "MachineLearning", "singularity", "OpenAI", "ClaudeAI"]
+posts_per_subreddit = 25
+# Reddit wants "<platform>:<app id>:<version> (by /u/<your username>)".
+user_agent = "python:ai-news-digest:0.1 (personal daily AI news digest)"
