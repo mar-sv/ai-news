@@ -11,12 +11,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
+import numpy as np
+
 from ai_news.canonical import canonicalize
-from ai_news.clustering import cluster
+from ai_news.clustering import EPSILON, cluster, cosine
 from ai_news.embedding import Embedder
 from ai_news.llm import LLM
 from ai_news.models import Digest, Footer, Item, Pick, Story
-from ai_news.store import Store
+from ai_news.store import SeenStory, Store
 
 NO_LLM_NOTE = "No LLM configured: Picks are the top Stories by score, without blurbs."
 
@@ -29,6 +31,7 @@ class PipelineSettings:
     candidate_count: int = 30
     pick_count: int = 7
     similarity_threshold: float = 0.85  # cosine; Items at or above it join one Story
+    novelty_days: float = 14  # Stories sent within this many days are not sent again
 
     def authority_of(self, source: str) -> float:
         return float(self.authority.get(source, self.default_authority))
@@ -55,7 +58,8 @@ def build_digest(
         stories = cluster(stories, embedder, settings.similarity_threshold, settings.authority_of)
     stories = rank(stories, now, settings)
     assign_ids(stories)
-    candidates = stories[: settings.candidate_count]
+    new, seen = drop_seen(stories, store.seen_stories(now - timedelta(days=settings.novelty_days)), settings)
+    candidates = new[: settings.candidate_count]
     picks = fallback_picks(candidates, settings.pick_count)
     notes = [NO_LLM_NOTE]
     return Digest(
@@ -69,6 +73,7 @@ def build_digest(
         ),
         stories=stories,
         candidates=candidates,
+        seen=seen,
     )
 
 
@@ -109,6 +114,30 @@ def assign_ids(stories: list[Story]) -> None:
     """Give each Story an id, ``s1``, ``s2``, ... in rank order; stable within a run."""
     for n, story in enumerate(stories, start=1):
         story.id = f"s{n}"
+
+
+def drop_seen(
+    stories: list[Story], sent: list[SeenStory], settings: PipelineSettings
+) -> tuple[list[Story], list[Story]]:
+    """Split Stories into (new, Seen Stories). A Story is seen if any of its canonical
+    URLs, or its mean vector at >= the clustering threshold, matches a Story in ``sent``.
+    No exception for developing stories. Reads the store only; never writes it."""
+    sent_urls = {url for s in sent for url in s.canonical_urls}
+    sent_vectors = [np.asarray(s.vector, dtype=float) for s in sent if s.vector is not None]
+
+    def is_seen(story: Story) -> bool:
+        if sent_urls.intersection(story.canonical_urls):
+            return True
+        if story.vector is None:
+            return False
+        vector = np.asarray(story.vector, dtype=float)
+        return any(cosine(vector, v) >= settings.similarity_threshold - EPSILON for v in sent_vectors)
+
+    new: list[Story] = []
+    seen: list[Story] = []
+    for story in stories:
+        (seen if is_seen(story) else new).append(story)
+    return new, seen
 
 
 def fallback_picks(candidates: list[Story], count: int) -> list[Pick]:

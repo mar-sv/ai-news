@@ -8,7 +8,10 @@ window_hours = 36
 # --debug-clusters). Also used to match Seen Stories.
 similarity_threshold = 0.85
 
-# Hacker News (and later GitHub trending) Items must match one of these, as a whole
+# Stories sent in a Digest within this many days are not sent again.
+novelty_days = 14
+
+# Hacker News and GitHub trending Items must match one of these, as a whole
 # word, case-insensitive; a plural "s"/"es" also matches.
 ai_keywords = [
   "AI", "A.I.", "AGI", "artificial intelligence", "machine learning", "deep learning",
@@ -36,6 +39,10 @@ count = 30
 [picks]
 count = 7
 
+# The Digest goes to this one address. Sender and SMTP settings come from env / .env.
+[email]
+recipient = ""
+
 [paths]
 output_dir = "out"
 database = "data/ai-news.db"
@@ -58,6 +65,9 @@ enabled = true
 enabled = true
 
 [sources.meta]
+enabled = true
+
+[sources.github_trending]
 enabled = true
 
 # App-only OAuth; needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in env / .env, otherwise

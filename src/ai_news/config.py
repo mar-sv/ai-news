@@ -29,6 +29,7 @@ class Config:
     ai_keywords: list[str]
     output_dir: Path
     database: Path
+    recipient: str  # [email] recipient; empty means not set
     sources: Mapping[str, dict[str, Any]]
     raw: Mapping[str, Any] = field(default_factory=dict)
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
@@ -54,6 +55,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         candidate_count=int(raw.get("candidates", {}).get("count", 30)),
         pick_count=int(raw.get("picks", {}).get("count", 7)),
         similarity_threshold=float(raw.get("similarity_threshold", 0.85)),
+        novelty_days=float(raw.get("novelty_days", 14)),
     )
     paths = raw.get("paths", {})
     return Config(
@@ -62,6 +64,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         ai_keywords=list(raw.get("ai_keywords", [])),
         output_dir=base / paths.get("output_dir", "out"),
         database=base / paths.get("database", "data/ai-news.db"),
+        recipient=str(raw.get("email", {}).get("recipient", "")).strip(),
         sources=raw.get("sources", {}),
         raw=raw,
         secrets=_secrets(env_file),
