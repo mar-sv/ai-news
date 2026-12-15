@@ -53,6 +53,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         authority={k: float(v) for k, v in raw.get("authority", {}).items()},
         candidate_count=int(raw.get("candidates", {}).get("count", 30)),
         pick_count=int(raw.get("picks", {}).get("count", 7)),
+        similarity_threshold=float(raw.get("similarity_threshold", 0.85)),
     )
     paths = raw.get("paths", {})
     return Config(
