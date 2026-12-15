@@ -36,6 +36,7 @@ class Config:
     raw: Mapping[str, Any] = field(default_factory=dict)
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
     llm_model: str = DEFAULT_MODEL
+    model_cache: Path = Path("data/models")  # where fastembed keeps its model; set by load_config
 
     @property
     def window_hours(self) -> float:
@@ -63,17 +64,19 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         novelty_days=float(raw.get("novelty_days", 14)),
     )
     paths = raw.get("paths", {})
+    database = base / paths.get("database", "data/ai-news.db")
     return Config(
         path=path,
         pipeline=pipeline,
         ai_keywords=list(raw.get("ai_keywords", [])),
         output_dir=base / paths.get("output_dir", "out"),
-        database=base / paths.get("database", "data/ai-news.db"),
+        database=database,
         recipient=str(raw.get("email", {}).get("recipient", "")).strip(),
         sources=raw.get("sources", {}),
         raw=raw,
         secrets=_secrets(env_file),
         llm_model=str(llm.get("model", DEFAULT_MODEL)),
+        model_cache=base / paths["model_cache"] if "model_cache" in paths else database.parent / "models",
     )
 
 

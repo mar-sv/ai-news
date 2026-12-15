@@ -48,6 +48,7 @@ def cluster(
         return []
     items = [i for s in url_stories for i in s.items]
     vectors = np.asarray(embedder.embed([embed_text(i) for i in items]), dtype=float)
+    assert len(vectors) == len(items), f"embedder returned {len(vectors)} vectors for {len(items)} Items"
     vector_of = {id(item): vectors[n] for n, item in enumerate(items)}
 
     def key(item: Item) -> tuple[float, object]:

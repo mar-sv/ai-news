@@ -52,6 +52,8 @@ recipient = ""
 [paths]
 output_dir = "out"
 database = "data/ai-news.db"
+# The embedding model's download cache; defaults to a "models" folder beside the database.
+# model_cache = "data/models"
 
 # One table per Source; the key is the module name under ai_news/sources/.
 [sources.hackernews]
