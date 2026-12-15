@@ -11,7 +11,7 @@ similarity_threshold = 0.85
 # Stories sent in a Digest within this many days are not sent again.
 novelty_days = 14
 
-# Hacker News (and later GitHub trending) Items must match one of these, as a whole
+# Hacker News and GitHub trending Items must match one of these, as a whole
 # word, case-insensitive; a plural "s"/"es" also matches.
 ai_keywords = [
   "AI", "A.I.", "AGI", "artificial intelligence", "machine learning", "deep learning",
@@ -65,4 +65,7 @@ enabled = true
 enabled = true
 
 [sources.meta]
+enabled = true
+
+[sources.github_trending]
 enabled = true

@@ -35,7 +35,14 @@ def fake_module(monkeypatch):
 def test_shipped_config_loads_every_source_without_fetching():
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
-    assert [s.name for s in loaded.sources] == ["Hacker News", "Anthropic", "OpenAI", "DeepMind", "Meta"]
+    assert [s.name for s in loaded.sources] == [
+        "Hacker News",
+        "Anthropic",
+        "OpenAI",
+        "DeepMind",
+        "Meta",
+        "GitHub trending",
+    ]
     assert loaded.failed == []
     assert loaded.skipped == []
 
