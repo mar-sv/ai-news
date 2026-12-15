@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from ai_news.anthropic_llm import AnthropicLLM
+from ai_news import app
 from ai_news.app import create_llm, run
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped
@@ -399,14 +400,13 @@ def test_a_normal_run_record_has_no_error(tmp_path):
     assert read_record(result)["error"] is None
 
 
-def test_a_failed_record_write_is_logged_and_does_not_fail_the_run(tmp_path, caplog):
-    path = tmp_path / "config.toml"
-    path.write_text('[paths]\noutput_dir = "out"\nruns_dir = "taken"\n', encoding="utf-8")
-    (tmp_path / "taken").write_text("a file, not a directory", encoding="utf-8")
+def test_a_failed_record_write_is_logged_and_does_not_fail_the_run(tmp_path, caplog, monkeypatch):
+    def broken_write(*args, **kwargs):
+        raise ValueError("record not serialisable")  # not an OSError: any record problem is non-fatal
 
-    result = run(
-        load_config(path, env_file=None), NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])]
-    )
+    monkeypatch.setattr(app, "write_run_record", broken_write)
+
+    result = run(a_config(tmp_path), NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
 
     assert result.record_path is None
     assert result.output_path is not None and result.output_path.exists()
