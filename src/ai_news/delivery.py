@@ -12,6 +12,7 @@ import ssl
 from collections.abc import Callable
 from datetime import date
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from typing import Any, Protocol
 
 from ai_news.config import Config
@@ -59,6 +60,8 @@ class SmtpMailer:
         message["Subject"] = subject
         message["From"] = self.user
         message["To"] = to
+        message["Date"] = formatdate(localtime=True)
+        message["Message-ID"] = make_msgid()
         message.set_content("This Digest is HTML; open it in an HTML-capable mail client.")
         message.add_alternative(html, subtype="html")
 

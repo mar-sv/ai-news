@@ -2,8 +2,12 @@
 Picks as Seen Stories. A fake mailer stands in for SMTP; nothing touches the network.
 """
 
+import sqlite3
 from datetime import timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+
+import pytest
 
 from ai_news.app import run
 from ai_news.config import load_config
@@ -94,6 +98,22 @@ def test_a_failed_send_records_nothing_and_reports_the_failure(tmp_path):
     assert seen_headlines(config) == []
 
 
+def test_if_recording_seen_stories_fails_after_sending_it_is_logged_and_raised(tmp_path, monkeypatch, caplog):
+    config = a_config(tmp_path)
+    mailer = FakeMailer()
+
+    def broken(self, picks, sent_at):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(Store, "add_seen_stories", broken)
+
+    with pytest.raises(sqlite3.OperationalError):
+        run(config, NOW, dry_run=False, sources=todays_sources(), mailer=mailer)
+
+    assert len(mailer.sent) == 1
+    assert "Digest sent but Seen Stories not recorded: database is locked" in caplog.text
+
+
 def test_a_dry_run_sends_nothing_and_records_nothing(tmp_path):
     config = a_config(tmp_path)
     mailer = FakeMailer()
@@ -181,6 +201,8 @@ def test_smtp_mailer_upgrades_to_tls_before_logging_in_and_sends_html():
     assert message["Subject"] == "AI Digest — 2026-12-15"
     assert message["From"] == "me@example.com"
     assert message["To"] == "reader@example.com"
+    assert parsedate_to_datetime(message["Date"]).tzinfo is not None
+    assert message["Message-ID"].startswith("<") and message["Message-ID"].endswith(">")
     assert "<p>Hi</p>" in message.get_body(preferencelist=("html",)).get_content()
 
 
