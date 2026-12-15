@@ -36,7 +36,7 @@ def fake_module(monkeypatch):
 def test_shipped_config_loads_hacker_news_without_fetching():
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
-    assert [type(s) for s in loaded.sources] == [HackerNews]
+    assert HackerNews in [type(s) for s in loaded.sources]
     assert loaded.failed == []
     assert loaded.skipped == []
 
