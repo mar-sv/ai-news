@@ -80,3 +80,4 @@ class Digest:
     candidates: list[Story] = field(default_factory=list)
     llm_request: dict[str, str] = field(default_factory=dict)  # system + prompt; empty if no LLM call
     llm_reply: str | None = None  # the LLM's raw reply, if it returned one
+    seen: list[Story] = field(default_factory=list)  # dropped as Seen Stories

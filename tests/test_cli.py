@@ -41,3 +41,27 @@ def test_debug_clusters_flag_reaches_the_run_with_the_production_embedder(monkey
     assert seen["debug_clusters"] is True
     assert isinstance(seen["embedder"], FastEmbedEmbedder)
     assert seen["embedder"].model_name == "BAAI/bge-small-en-v1.5"
+
+
+def run_returning(monkeypatch, **result):
+    seen: dict[str, object] = {}
+
+    def fake_run(config, now, *, dry_run, embedder, debug_clusters, **_):
+        seen["dry_run"] = dry_run
+        return SimpleNamespace(output_path=None, clusters_path=None, **result)
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    return seen
+
+
+def test_a_normal_run_sends_and_exits_zero(monkeypatch, tmp_path):
+    seen = run_returning(monkeypatch, sent=True, send_error=None)
+
+    assert cli.main(["--config", str(REPO / "config.toml"), "--env-file", str(tmp_path / "x")]) == 0
+    assert seen["dry_run"] is False
+
+
+def test_a_failed_send_exits_non_zero(monkeypatch, tmp_path):
+    run_returning(monkeypatch, sent=False, send_error="connection refused")
+
+    assert cli.main(["--config", str(REPO / "config.toml"), "--env-file", str(tmp_path / "x")]) == 1

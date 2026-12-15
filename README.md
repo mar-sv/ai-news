@@ -6,6 +6,7 @@ A personal daily email of the most important AI news. See `GLOSSARY.md`, `docs/a
 
 ```sh
 uv sync
+uv run ai-news                # fetch, email the Digest, remember its Picks as Seen Stories
 uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.html, send nothing
 uv run ai-news --dry-run --debug-clusters  # also write out/clusters-YYYY-MM-DD.txt (tune similarity_threshold)
 uv run pytest                 # tests (no network)
@@ -14,6 +15,9 @@ uv run mypy
 ```
 
 Config lives in `config.toml`; secrets in env vars or `.env` (see `.env.example`).
+Sending needs `[email] recipient` in `config.toml` and `SMTP_HOST`, `SMTP_PORT` (465 = implicit
+TLS, otherwise STARTTLS), `SMTP_USER` (also the sender) and `SMTP_PASSWORD`. A failed send
+exits 1 and records nothing.
 
 Picks are chosen by one Claude call (`[llm]` in `config.toml`) that reads your Profile,
 `profile.md`, verbatim: edit it to match your interests. Without `ANTHROPIC_API_KEY`, or if

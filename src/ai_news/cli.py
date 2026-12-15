@@ -1,4 +1,4 @@
-"""Command-line entrypoint: ``uv run ai-news --dry-run``."""
+"""Command-line entrypoint: ``uv run ai-news`` (sends) or ``uv run ai-news --dry-run``."""
 
 from __future__ import annotations
 
@@ -31,19 +31,19 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     config = load_config(args.config, env_file=args.env_file)
-    if not args.dry_run:
-        logging.error("Sending is not implemented yet; run with --dry-run.")
-        return 2
     # Local time: the Digest is dated by the local day it is sent on.
     result = run(
         config,
         datetime.now().astimezone(),
-        dry_run=True,
+        dry_run=args.dry_run,
         embedder=FastEmbedEmbedder(),
         llm=create_llm(config),
         debug_clusters=args.debug_clusters,
     )
-    print(result.output_path)
+    if args.dry_run:
+        print(result.output_path)
     if args.debug_clusters:
         print(result.clusters_path)
+    if not args.dry_run and not result.sent:
+        return 1  # sending failed: nothing was recorded as seen
     return 0
