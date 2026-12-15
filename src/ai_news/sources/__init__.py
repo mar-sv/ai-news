@@ -85,9 +85,17 @@ def load_sources(config: Config) -> LoadResult:
         except SourceSkipped as skipped:
             log.info("Source %s skipped: %s", name, skipped)
             result.skipped.append(skip_label(name, skipped))
+            continue
         except Exception:
             log.exception("Source %s could not be created", name)
             result.failed.append(name)
+            continue
+        if name not in config.pipeline.authority:
+            log.warning(
+                "Source %s has no entry in the [authority] table; using the default Authority %s",
+                name,
+                config.pipeline.default_authority,
+            )
     return result
 
 

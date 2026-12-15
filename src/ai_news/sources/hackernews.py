@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import html
-import re
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -11,6 +9,7 @@ import httpx
 
 from ai_news.keywords import KeywordFilter
 from ai_news.models import Item
+from ai_news.sources._text import plain_text
 
 if TYPE_CHECKING:
     from ai_news.config import Config
@@ -18,7 +17,6 @@ if TYPE_CHECKING:
 NAME = "Hacker News"
 API = "https://hn.algolia.com/api/v1/search_by_date"
 ITEM_URL = "https://news.ycombinator.com/item?id={}"
-_TAG = re.compile(r"<[^>]+>")
 
 
 class HackerNews:
@@ -63,18 +61,12 @@ class HackerNews:
                     title=title,
                     url=hit.get("url") or discussion,
                     published=datetime.fromtimestamp(hit["created_at_i"], UTC),
-                    summary=_text(hit.get("story_text")),
+                    summary=plain_text(hit.get("story_text")),
                     engagement=points,
                     discussion_url=discussion,
                 )
             )
         return items
-
-
-def _text(markup: str | None) -> str | None:
-    if not markup:
-        return None
-    return html.unescape(_TAG.sub(" ", markup)).strip() or None
 
 
 def create(settings: dict[str, Any], config: Config) -> HackerNews:

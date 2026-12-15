@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import html
 import logging
 import re
 from dataclasses import dataclass
@@ -13,6 +12,7 @@ import httpx
 
 from ai_news.keywords import KeywordFilter
 from ai_news.models import Item
+from ai_news.sources._text import plain_text
 
 if TYPE_CHECKING:
     from ai_news.config import Config
@@ -27,7 +27,6 @@ _ROW = re.compile(r'<article\b[^>]*\bclass="[^"]*\bBox-row\b[^"]*"[^>]*>(.*?)</a
 _REPO = re.compile(r'<h2[^>]*>\s*<a[^>]*?href="/([^"/]+/[^"/]+)"', re.DOTALL)
 _DESCRIPTION = re.compile(r'<p class="col-9[^"]*">(.*?)</p>', re.DOTALL)
 _STARS_TODAY = re.compile(r"([\d,]+)\s+stars today")
-_TAG = re.compile(r"<[^>]+>")
 
 
 @dataclass(frozen=True)
@@ -88,13 +87,9 @@ def _repo(row: str) -> _Repo | None:
     stars = _STARS_TODAY.search(row)
     return _Repo(
         name=repo.group(1),
-        summary=_text(description.group(1)) if description else None,
+        summary=plain_text(description.group(1)) if description else None,
         stars_today=int(stars.group(1).replace(",", "")) if stars else None,
     )
-
-
-def _text(markup: str) -> str | None:
-    return " ".join(html.unescape(_TAG.sub(" ", markup)).split()) or None
 
 
 def create(settings: dict[str, Any], config: Config) -> GitHubTrending:
