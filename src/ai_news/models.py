@@ -26,6 +26,7 @@ class Story:
     """A group of Items about the same event. ``items[0]`` is the seed Item."""
 
     items: list[Item]
+    id: str = ""  # stable within a run; how the LLM refers to a Candidate. Not assigned yet.
     distinct_sources: int = 0
     authority: float = 0.0  # max Authority over the Items
     age_hours: float = 0.0  # age of the newest Item
@@ -59,10 +60,12 @@ class Footer:
 
 @dataclass
 class Digest:
-    """One day's email: the Picks plus a short footer."""
+    """One day's email: Big Stories, Picks, Paper Picks, plus a short footer."""
 
     date: date
+    big_stories: list[Pick] = field(default_factory=list)  # not filled yet
     picks: list[Pick] = field(default_factory=list)
+    paper_picks: list[Pick] = field(default_factory=list)  # not filled yet
     footer: Footer = field(default_factory=Footer)
     # Not rendered; kept for run records and debugging.
     stories: list[Story] = field(default_factory=list)

@@ -10,9 +10,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from typing import Any
 
 from ai_news.canonical import canonicalize
+from ai_news.embedding import Embedder
+from ai_news.llm import LLM
 from ai_news.models import Digest, Footer, Item, Pick, Story
 from ai_news.store import Store
 
@@ -35,8 +36,8 @@ def build_digest(
     items: list[Item],
     now: datetime,
     store: Store,
-    embedder: Any = None,
-    llm: Any = None,
+    embedder: Embedder | None = None,
+    llm: LLM | None = None,
     settings: PipelineSettings | None = None,
 ) -> Digest:
     """Turn fetched Items into a Digest.
