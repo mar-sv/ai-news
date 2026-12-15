@@ -34,10 +34,13 @@ def run(
     sources: Sequence[Source] | None = None,
 ) -> RunResult:
     failed: list[str] = []
+    skipped: list[str] = []
     if sources is None:
-        sources, failed = load_sources(config)
+        loaded = load_sources(config)
+        sources, failed, skipped = loaded.sources, loaded.failed, loaded.skipped
     fetched = fetch_all(sources, now)
     failed += fetched.failed
+    skipped += fetched.skipped
 
     store = Store(config.database)
     try:
@@ -45,6 +48,7 @@ def run(
     finally:
         store.close()
     digest.footer.failed_sources = failed
+    digest.footer.skipped_sources = skipped
 
     html = render(digest)
     result = RunResult(digest=digest, html=html)

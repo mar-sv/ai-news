@@ -112,3 +112,9 @@ def test_html_is_self_contained_and_escapes_headlines():
     assert not page.tags & {"link", "script", "style"}
     assert ("Model <X> & co", "https://openai.com/index/launch") in page.links
     assert "<!DOCTYPE html>" in html or "<!doctype html>" in html.lower()
+
+
+def test_footer_lists_skipped_sources():
+    page = Page(render(a_digest(skipped_sources=["Reddit (no credentials)"])))
+
+    assert "Skipped Sources: Reddit (no credentials)" in page.text

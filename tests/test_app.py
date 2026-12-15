@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ai_news.app import run
 from ai_news.config import load_config
+from ai_news.sources import SourceSkipped
 from tests.conftest import NOW, make_item
 
 REPO = Path(__file__).parent.parent
@@ -82,3 +83,14 @@ def test_secrets_come_from_the_environment_and_dotenv(tmp_path, monkeypatch):
     assert config.secret("ANTHROPIC_API_KEY") == "from-dotenv"
     assert config.secret("SMTP_USER") == "from-env"
     assert config.secret("REDDIT_CLIENT_ID") is None
+
+
+def test_a_skipped_source_is_listed_in_the_footer_apart_from_failed_ones(tmp_path):
+    config = a_config(tmp_path)
+    sources = [FakeSource("Reddit", error=SourceSkipped("no credentials")), FakeSource("Hacker News")]
+
+    result = run(config, NOW, dry_run=True, sources=sources)
+
+    assert result.digest.footer.skipped_sources == ["Reddit (no credentials)"]
+    assert result.digest.footer.failed_sources == []
+    assert "Skipped Sources: Reddit (no credentials)" in result.html

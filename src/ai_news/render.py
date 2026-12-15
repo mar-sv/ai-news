@@ -88,6 +88,8 @@ def _footer(footer: Footer) -> str:
     lines = [f"{footer.item_count} Items · {footer.story_count} Stories · {footer.candidate_count} Candidates"]
     if footer.failed_sources:
         lines.append("Failed Sources: " + ", ".join(footer.failed_sources))
+    if footer.skipped_sources:
+        lines.append("Skipped Sources: " + ", ".join(footer.skipped_sources))
     lines.extend(footer.notes)
     content = "".join(f'<p style="margin:2px 0">{escape(line)}</p>' for line in lines)
     return _row(content, f"font-size:12px;{MUTED};border-top:1px solid #e5e7eb;padding-bottom:24px")
