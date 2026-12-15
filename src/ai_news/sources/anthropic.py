@@ -9,7 +9,13 @@ Digest is not flooded with old posts. Known URLs are fetch state, so they are re
 every run, ``--dry-run`` included. So that a post seen first by a dry run or a failed run
 still reaches the next sent Digest, each fetched post is stored with its title and date,
 and every run emits all stored posts first seen inside the window; Seen Stories stop
-them being sent twice. Rows recorded without a page (first run, flood) are never emitted.
+them being sent twice. Rows recorded without a page (first run, flood, a page given up
+on) are never emitted, nor are rows recorded before the title column existed.
+
+If the run cannot load its new pages (a sitemap flood, or every new page failing), it
+still emits the recent stored posts and logs an error; it fails or skips only when there
+is nothing to emit. A new page that fails to load is retried on later runs until it has
+failed ``max_fetch_failures`` runs, then it is recorded without a page and not retried.
 """
 
 from __future__ import annotations
@@ -81,11 +87,13 @@ class AnthropicSource:
         get: Callable[[str], str] = _http_get,
         max_new_pages: int = 50,
         window_hours: float = 36,
+        max_fetch_failures: int = 3,
     ) -> None:
         self.database = database
         self.get = get
         self.max_new_pages = max_new_pages
         self.window_hours = window_hours
+        self.max_fetch_failures = max_fetch_failures
 
     def fetch(self, now: datetime) -> AnthropicPages:
         urls = post_urls(self.get(SITEMAP))
@@ -97,6 +105,7 @@ class AnthropicSource:
                 log.info("Anthropic: first run, recording %d posts without emitting them", len(new))
                 store.add_known_anthropic_urls(new, now)
                 return AnthropicPages(fetched_at=now)
+            since = now - timedelta(hours=self.window_hours)
             if len(new) > self.max_new_pages:
                 log.warning(
                     "Anthropic: %d new URLs (more than %d), recording them without fetching",
@@ -104,21 +113,28 @@ class AnthropicSource:
                     self.max_new_pages,
                 )
                 store.add_known_anthropic_urls(new, now)
-                raise SourceSkipped(f"sitemap flood: {len(new)} URLs recorded")
+                return _recent_or_raise(store, since, now, SourceSkipped(f"sitemap flood: {len(new)} URLs recorded"))
 
             pages: dict[str, str] = {}
+            pending: list[str] = []  # failed this run and still to be retried
             for url in new:
                 try:
                     pages[url] = self.get(url)
                 except Exception as e:
-                    log.warning("Anthropic: could not fetch %s, will retry next run: %s", url, e)
-            if new and not pages:
-                # Nothing is recorded, so every page is retried next run.
-                raise RuntimeError(f"Anthropic: {len(new)} new URLs but no new page loaded")
+                    failures = store.count_anthropic_fetch_failure(url)
+                    if failures >= self.max_fetch_failures:
+                        log.warning("Anthropic: %s failed %d runs, giving up and recording it: %s", url, failures, e)
+                        store.add_known_anthropic_urls([url], now)
+                        store.clear_anthropic_fetch_failures([url])
+                    else:
+                        log.warning("Anthropic: could not fetch %s, will retry next run: %s", url, e)
+                        pending.append(url)
             # Only pages we hold are recorded, with what parse needs to emit them again.
             store.add_known_anthropic_posts([_post(url, html, now) for url, html in pages.items()], now)
-            recent = store.recent_anthropic_posts(since=now - timedelta(hours=self.window_hours))
-            return AnthropicPages(pages=pages, recent=recent, fetched_at=now)
+            store.clear_anthropic_fetch_failures(pages)
+            if pending and not pages:
+                return _recent_or_raise(store, since, now, RuntimeError(f"{len(pending)} new URLs but no new page loaded"))
+            return AnthropicPages(pages=pages, recent=store.recent_anthropic_posts(since), fetched_at=now)
         finally:
             store.close()
 
@@ -127,6 +143,15 @@ class AnthropicSource:
         for post in raw.recent:
             posts.setdefault(post.url, post)
         return [_item(post) for post in posts.values()]
+
+
+def _recent_or_raise(store: Store, since: datetime, now: datetime, error: Exception) -> AnthropicPages:
+    """The recent stored posts despite ``error``, so they are not lost; raise if there are none."""
+    recent = store.recent_anthropic_posts(since)
+    if not recent:
+        raise error
+    log.error("Anthropic: %s; emitting %d stored recent posts", error, len(recent))
+    return AnthropicPages(recent=recent, fetched_at=now)
 
 
 def _item(post: KnownAnthropicPost) -> Item:
@@ -221,4 +246,5 @@ def create(settings: dict[str, Any], config: Config) -> AnthropicSource:
         config.database,
         max_new_pages=int(settings.get("max_new_pages", 50)),
         window_hours=config.window_hours,
+        max_fetch_failures=int(settings.get("max_fetch_failures", 3)),
     )
