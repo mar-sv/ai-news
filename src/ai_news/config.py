@@ -33,6 +33,7 @@ class Config:
     database: Path
     recipient: str  # [email] recipient; empty means not set
     sources: Mapping[str, dict[str, Any]]
+    runs_dir: Path = Path("runs")  # [paths] runs_dir: one JSON run record per run
     raw: Mapping[str, Any] = field(default_factory=dict)
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
     llm_model: str = DEFAULT_MODEL
@@ -74,6 +75,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         ai_keywords=list(raw.get("ai_keywords", [])),
         output_dir=base / paths.get("output_dir", "out"),
         database=database,
+        runs_dir=base / paths.get("runs_dir", "runs"),
         recipient=str(raw.get("email", {}).get("recipient", "")).strip(),
         sources=raw.get("sources", {}),
         raw=raw,

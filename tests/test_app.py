@@ -190,3 +190,148 @@ def test_without_debug_clusters_no_cluster_dump_is_written(tmp_path):
     result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
 
     assert result.clusters_path is None
+
+
+def read_record(result):
+    import json
+
+    assert result.record_path is not None
+    return json.loads(result.record_path.read_text(encoding="utf-8"))
+
+
+def test_a_dry_run_writes_a_run_record_with_stories_candidates_the_llm_call_and_failed_sources(tmp_path):
+    config = a_config(tmp_path)
+    sources = [
+        FakeSource("Reddit", error=RuntimeError("503")),
+        FakeSource("Lab", error=SourceSkipped("no credentials")),
+        FakeSource(
+            "Hacker News",
+            [
+                make_item(title="Claude 9 released", url="https://example.com/c9", engagement=120),
+                make_item(title="Old news", url="https://example.com/old", hours_ago=30),
+            ],
+        ),
+    ]
+
+    class OnePick:
+        def complete(self, system, prompt, schema):
+            return '{"picks": [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "big": false}]}'
+
+    result = run(config, NOW, dry_run=True, sources=sources, llm=OnePick())
+
+    assert result.record_path is not None
+    assert result.record_path.parent == tmp_path / "runs"
+    assert result.record_path.name.startswith("run-2026-12-15")
+    record = read_record(result)
+    assert record["dry_run"] is True
+    assert record["failed_sources"] == ["Reddit"]
+    assert record["skipped_sources"] == ["Lab (no credentials)"]
+    first, second = record["stories"]
+    assert first["id"] == "s1"
+    assert first["score"] > second["score"] > 0
+    assert first["items"][0]["title"] == "Claude 9 released"
+    assert first["items"][0]["source"] == "Hacker News"
+    assert first["items"][0]["url"] == "https://example.com/c9"
+    assert first["items"][0]["engagement"] == 120
+    assert record["candidates"] == ["s1", "s2"]
+    assert record["picks"] == [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "kind": "pick"}]
+    assert "Claude 9 released" in record["llm"]["request"]["prompt"]
+    assert "Matters." in record["llm"]["reply"]
+
+
+def test_each_run_prunes_run_records_older_than_30_days(tmp_path):
+    config = a_config(tmp_path)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    old = runs / "run-2026-11-14T060000.json"  # 31 days before NOW
+    recent = runs / "run-2026-11-16T060000.json"  # 29 days before NOW
+    unrelated = runs / "notes.json"
+    for path in (old, recent, unrelated):
+        path.write_text("{}", encoding="utf-8")
+
+    result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+
+    assert not old.exists()
+    assert recent.exists() and unrelated.exists()
+    assert result.record_path is not None and result.record_path.exists()
+
+
+def test_two_runs_on_one_day_keep_both_records(tmp_path):
+    from datetime import timedelta
+
+    config = a_config(tmp_path)
+    first = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+    second = run(config, NOW + timedelta(minutes=5), dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+
+    assert first.record_path != second.record_path
+    assert first.record_path is not None and first.record_path.exists()
+
+
+@pytest.mark.parametrize(
+    ("sources", "all_failed"),
+    [
+        ([FakeSource("Reddit", error=RuntimeError("503")), FakeSource("HN", error=RuntimeError("timeout"))], True),
+        (
+            [FakeSource("Reddit", error=SourceSkipped("no credentials")), FakeSource("HN", error=RuntimeError("x"))],
+            True,
+        ),
+        ([FakeSource("Reddit", error=RuntimeError("503")), FakeSource("HN")], False),  # HN ran, even with no Items
+        ([FakeSource("Reddit", error=SourceSkipped("no credentials"))], False),  # skipped is not failed
+    ],
+    ids=["all-failed", "failed-and-skipped", "one-ran", "all-skipped"],
+)
+def test_the_run_is_flagged_all_sources_failed_only_when_no_source_ran_and_one_failed(tmp_path, sources, all_failed):
+    result = run(a_config(tmp_path), NOW, dry_run=True, sources=sources)
+
+    assert result.all_sources_failed is all_failed
+    assert read_record(result)["all_sources_failed"] is all_failed  # the record is still written
+    assert result.output_path is not None  # and so is the Digest
+
+
+def test_a_source_that_fails_to_load_counts_as_failed(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text("[sources.no_such_source]\nenabled = true\n", encoding="utf-8")
+
+    result = run(load_config(path, env_file=None), NOW, dry_run=True)
+
+    assert result.digest.footer.failed_sources == ["no_such_source"]
+    assert result.all_sources_failed
+
+
+def test_the_run_record_holds_no_secrets(tmp_path):
+    (tmp_path / "config.toml").write_text('[paths]\nruns_dir = "records"\n', encoding="utf-8")
+    env = tmp_path / ".env"
+    env.write_text("ANTHROPIC_API_KEY=sk-secret-123\nSMTP_PASSWORD=hunter2-secret\n", encoding="utf-8")
+    config = load_config(tmp_path / "config.toml", env_file=env)
+
+    class Echo:
+        def complete(self, system, prompt, schema):
+            return '{"picks": []}'
+
+    result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])], llm=Echo())
+
+    assert result.record_path is not None and result.record_path.parent == tmp_path / "records"
+    text = result.record_path.read_text(encoding="utf-8")
+    assert "sk-secret-123" not in text and "hunter2-secret" not in text
+
+
+def test_the_run_record_shows_paper_candidates_and_paper_picks(tmp_path):
+    from dataclasses import replace
+
+    path = tmp_path / "config.toml"
+    path.write_text("[candidates]\ncount = 1\npapers = 1\n[picks]\ncount = 1\npapers = 1\n", encoding="utf-8")
+    news = [make_item(title="News 1", url="https://a.com/1"), make_item(title="News 2", url="https://a.com/2")]
+    paper = replace(make_item(title="A paper", url="https://arxiv.org/abs/2612.00001", hours_ago=30), is_paper=True)
+    paper = replace(paper, engagement=40)
+
+    result = run(load_config(path, env_file=None), NOW, dry_run=True, sources=[FakeSource("HN", [*news, paper])])
+
+    record = read_record(result)
+    by_id = {s["id"]: s for s in record["stories"]}
+    paper_ids = [i for i, s in by_id.items() if s["is_paper"]]
+    assert len(paper_ids) == 1
+    assert by_id[paper_ids[0]]["paper_upvotes"] == 40
+    assert paper_ids[0] in record["candidates"]  # a low score, but a paper Candidate by upvotes
+    assert [p for p in record["picks"] if p["kind"] == "paper"] == [
+        {"story_id": paper_ids[0], "headline": "A paper", "blurb": None, "kind": "paper"}
+    ]
