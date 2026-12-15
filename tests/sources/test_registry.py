@@ -32,7 +32,9 @@ def fake_module(monkeypatch):
     return install
 
 
-def test_shipped_config_loads_every_source_without_fetching():
+def test_shipped_config_loads_every_source_without_fetching(monkeypatch):
+    monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+    monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
     assert [s.name for s in loaded.sources] == [
@@ -44,7 +46,7 @@ def test_shipped_config_loads_every_source_without_fetching():
         "GitHub trending",
     ]
     assert loaded.failed == []
-    assert loaded.skipped == []
+    assert loaded.skipped == ["Reddit (no credentials)"]
 
 
 def test_unknown_source_key_is_recorded_as_failed(tmp_path):
