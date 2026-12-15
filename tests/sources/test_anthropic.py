@@ -263,18 +263,35 @@ def test_some_new_pages_failing_still_emits_the_ones_that_loaded(tmp_path):
 OTHER_URL = "https://www.anthropic.com/research/acceleration-in-ai-capabilities"
 
 
-def test_a_failing_new_page_does_not_hide_a_post_stored_by_an_earlier_dry_run(tmp_path, caplog):
-    """Dry run stores P; before the sent run a new URL Q appears and fails to load: P still goes out."""
+def test_a_failing_new_page_does_not_hide_a_post_stored_by_an_earlier_dry_run(tmp_path):
+    """Dry run stores P; before the sent run a new URL Q appears and fails to load: P still goes out,
+    and the failure is reported for the footer."""
     db = tmp_path / "state.db"
     source(db, FakeWeb(sitemap=without(without(SITEMAP, POST_URL), OTHER_URL))).fetch(NOW - timedelta(days=1))
     dry = source(db, FakeWeb(sitemap=without(SITEMAP, OTHER_URL), pages={POST_URL: POST_PAGE}))
     dry.fetch(NOW - timedelta(hours=1))
 
     anth = source(db, FakeWeb())  # OTHER_URL 404s
-    items = anth.parse(anth.fetch(NOW))
+    raw = anth.fetch(NOW)
 
-    assert [i.url for i in items] == [POST_URL]
-    assert any(r.levelname == "ERROR" and "no new page loaded" in r.getMessage() for r in caplog.records)
+    assert [i.url for i in anth.parse(raw)] == [POST_URL]
+    assert raw.degraded == ["1 new pages failed to load, retrying next run"]
+
+
+def test_a_new_page_failing_alongside_loaded_ones_is_reported(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(without(SITEMAP, POST_URL), OTHER_URL))).fetch(NOW - timedelta(days=1))
+
+    raw = source(db, FakeWeb(pages={POST_URL: POST_PAGE})).fetch(NOW)  # OTHER_URL 404s
+
+    assert raw.degraded == ["1 new pages failed to load, retrying next run"]
+
+
+def test_a_run_without_problems_reports_nothing(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
+
+    assert source(db, FakeWeb(pages={POST_URL: POST_PAGE})).fetch(NOW).degraded == []
 
 
 def test_a_sitemap_flood_does_not_hide_a_post_stored_by_an_earlier_dry_run(tmp_path):
@@ -285,27 +302,71 @@ def test_a_sitemap_flood_does_not_hide_a_post_stored_by_an_earlier_dry_run(tmp_p
     )
 
     anth = AnthropicSource(db, get=FakeWeb(), max_new_pages=0)
-    assert [i.url for i in anth.parse(anth.fetch(NOW))] == [POST_URL]
+    raw = anth.fetch(NOW)
+
+    assert [i.url for i in anth.parse(raw)] == [POST_URL]
+    assert raw.degraded == ["sitemap flood: 1 new URLs recorded unfetched"]
 
 
-def test_a_url_failing_n_runs_is_recorded_and_stops_failing_the_source(tmp_path, caplog):
+def test_a_url_failing_for_n_days_is_given_up_and_reported(tmp_path):
     db = tmp_path / "state.db"
     source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=10))
-    broken = AnthropicSource(db, get=FakeWeb(), max_fetch_failures=3)  # POST_URL 404s every run
+    broken = AnthropicSource(db, get=FakeWeb(), give_up_after_days=3)  # POST_URL 404s every run
 
-    for day in (3, 2):
+    for day in (4, 2):
         with pytest.raises(RuntimeError, match="no new page loaded"):
             broken.fetch(NOW - timedelta(days=day))
-    assert broken.parse(broken.fetch(NOW - timedelta(days=1))) == []  # third failure: given up
-    assert any(POST_URL in r.getMessage() and "giving up" in r.getMessage() for r in caplog.records)
+    raw = broken.fetch(NOW - timedelta(days=1))  # first failed 3 days ago: given up
+    assert broken.parse(raw) == []
+    assert raw.degraded == [f"gave up loading {POST_URL}"]
 
     web = FakeWeb()
-    anth = AnthropicSource(db, get=web, max_fetch_failures=3)
-    assert anth.parse(anth.fetch(NOW)) == []
+    anth = AnthropicSource(db, get=web, give_up_after_days=3)
+    assert anth.fetch(NOW).degraded == []
     assert web.requested == [SITEMAP_URL]  # no longer retried
     store = Store(db)
     assert POST_URL in store.known_anthropic_urls()
     store.close()
+
+
+def test_many_failed_runs_within_n_days_do_not_give_up_a_url(tmp_path):
+    """Dry runs during a short outage must not drop a new post for good."""
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
+    for minutes in (50, 40, 30, 20, 10):
+        with pytest.raises(RuntimeError, match="no new page loaded"):
+            AnthropicSource(db, get=FakeWeb(), give_up_after_days=3).fetch(NOW - timedelta(minutes=minutes))
+
+    anth = AnthropicSource(db, get=FakeWeb(pages={POST_URL: POST_PAGE}), give_up_after_days=3)
+    assert [i.url for i in anth.parse(anth.fetch(NOW))] == [POST_URL]
+
+
+def test_a_flood_forgets_earlier_fetch_failures_of_the_urls_it_records(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=10))
+    with pytest.raises(RuntimeError):
+        source(db, FakeWeb()).fetch(NOW - timedelta(days=5))  # POST_URL fails: a failure row
+    with pytest.raises(SourceSkipped):
+        AnthropicSource(db, get=FakeWeb(), max_new_pages=0).fetch(NOW - timedelta(days=4))  # flood records it
+
+    store = Store(db)
+    assert store.anthropic_fetch_failures() == {}
+    store.close()
+
+
+def test_a_database_with_the_old_failure_count_table_is_upgraded(tmp_path):
+    db = tmp_path / "state.db"
+    source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE anthropic_fetch_failures (url TEXT PRIMARY KEY, failures INTEGER NOT NULL)")
+    conn.execute("INSERT INTO anthropic_fetch_failures VALUES (?, 99)", (POST_URL,))
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(RuntimeError, match="no new page loaded"):  # a count of 99 no longer gives up
+        source(db, FakeWeb()).fetch(NOW)
+    anth = source(db, FakeWeb(pages={POST_URL: POST_PAGE}))
+    assert [i.url for i in anth.parse(anth.fetch(NOW + timedelta(hours=1)))] == [POST_URL]
 
 
 def test_a_url_that_loads_after_failing_is_emitted(tmp_path):
@@ -313,19 +374,20 @@ def test_a_url_that_loads_after_failing_is_emitted(tmp_path):
     source(db, FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(NOW - timedelta(days=1))
     for hours in (3, 2):
         with pytest.raises(RuntimeError):
-            AnthropicSource(db, get=FakeWeb(), max_fetch_failures=3).fetch(NOW - timedelta(hours=hours))
+            source(db, FakeWeb()).fetch(NOW - timedelta(hours=hours))
 
-    anth = AnthropicSource(db, get=FakeWeb(pages={POST_URL: POST_PAGE}), max_fetch_failures=3)
+    anth = source(db, FakeWeb(pages={POST_URL: POST_PAGE}))
     assert [i.url for i in anth.parse(anth.fetch(NOW))] == [POST_URL]
 
 
-def test_create_reads_max_fetch_failures(tmp_path):
+def test_create_reads_give_up_after_days(tmp_path):
     path = tmp_path / "config.toml"
-    path.write_text("[sources.anthropic]\nmax_fetch_failures = 5\n", encoding="utf-8")
+    path.write_text("[sources.anthropic]\ngive_up_after_days = 5\n", encoding="utf-8")
     config = load_config(path, env_file=None)
 
-    assert anthropic.create(config.sources["anthropic"], config).max_fetch_failures == 5
-    assert AnthropicSource(Path("unused.db")).max_fetch_failures == 3
+    assert anthropic.create(config.sources["anthropic"], config).give_up_after_days == 5
+    assert AnthropicSource(Path("unused.db")).give_up_after_days == 3
+    assert load_config(REPO / "config.toml", env_file=None).sources["anthropic"]["give_up_after_days"] == 3
 
 
 def test_a_database_with_the_old_two_column_table_is_upgraded(tmp_path):

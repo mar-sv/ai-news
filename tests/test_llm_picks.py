@@ -85,6 +85,17 @@ def test_at_most_seven_picks_are_kept_counting_big_stories(store):
     assert seed_titles(digest.picks) == [f"Story {k}" for k in range(2, 8)]
 
 
+def test_with_no_candidates_the_llm_is_not_called(store):
+    llm = FakeLLM({"picks": []})
+
+    digest = digest_with(store, llm, items=[])
+
+    assert llm.calls == []
+    assert digest.picks == [] and digest.big_stories == [] and digest.paper_picks == []
+    assert digest.footer.notes == []
+    assert digest.llm_request == {} and digest.llm_reply is None
+
+
 def test_zero_picks_is_a_valid_quiet_day_not_a_failure(store):
     digest = digest_with(store, FakeLLM({"picks": []}))
 

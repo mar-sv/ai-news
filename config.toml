@@ -67,11 +67,13 @@ enabled = true
 min_points = 50
 
 # No feed: diffs sitemap /news/ and /research/ URLs against known URLs in the database.
-# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched
-# and the Source is listed as skipped in the footer.
+# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched;
+# the footer lists the flood under Partial Sources (or Skipped Sources if no stored posts remain).
 [sources.anthropic]
 enabled = true
 max_new_pages = 50
+# A new post page still failing this many days after its first failure is given up (listed in the footer).
+give_up_after_days = 3
 
 [sources.openai]
 enabled = true

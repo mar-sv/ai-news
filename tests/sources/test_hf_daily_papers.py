@@ -41,6 +41,15 @@ def test_a_paper_item_has_title_arxiv_url_summary_upvotes_and_hf_discussion_page
     assert item.discussion_url == "https://huggingface.co/papers/2612.22942"
 
 
+def test_a_time_without_a_time_zone_is_read_as_utc(raw):
+    raw[0]["paper"]["submittedOnDailyAt"] = "2026-12-15T04:30:00"
+    raw[0]["publishedAt"] = "2026-12-15T04:30:00"
+
+    item = HFDailyPapers().parse(raw)[0]
+
+    assert item.published == datetime(2026, 12, 15, 4, 30, tzinfo=UTC)
+
+
 def test_published_time_is_when_the_paper_reached_daily_papers(raw):
     # Not the arXiv date (2026-12-14 here): papers often reach Daily Papers days later,
     # and the window would drop them.

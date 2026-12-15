@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from ai_news import app
 from ai_news.anthropic_llm import AnthropicLLM
 from ai_news.app import create_llm, run
 from ai_news.config import load_config
@@ -59,6 +60,24 @@ def test_dry_run_writes_the_digest_html_and_a_failing_source_does_not_stop_it(tm
     assert "Failed Sources: Reddit" in html
     assert result.digest.footer.failed_sources == ["Reddit"]
     assert not result.sent
+
+
+class DegradedRaw(list):
+    degraded = ["sitemap flood: 60 new URLs recorded unfetched"]
+
+
+def test_a_partial_source_is_listed_in_the_footer_and_record_and_still_counts_as_run(tmp_path):
+    config = a_config(tmp_path)
+    source = FakeSource("Anthropic", DegradedRaw([make_item(source="Anthropic", title="Claude 9 released")]))
+
+    result = run(config, NOW, dry_run=True, sources=[source, FakeSource("Reddit", error=RuntimeError("503"))])
+
+    assert result.output_path is not None
+    html = result.output_path.read_text(encoding="utf-8")
+    assert "Partial Sources: Anthropic (sitemap flood: 60 new URLs recorded unfetched)" in html
+    assert "Claude 9 released" in html
+    assert not result.all_sources_failed
+    assert read_record(result)["degraded_sources"] == ["Anthropic (sitemap flood: 60 new URLs recorded unfetched)"]
 
 
 def test_shipped_config_holds_the_spec_defaults():
@@ -363,6 +382,25 @@ def test_a_run_that_crashes_before_the_digest_exists_still_writes_a_minimal_reco
     assert "boom" in record["error"]
 
 
+def test_a_crashed_run_record_has_the_same_shape_as_a_normal_one_with_nulls_for_the_unknown(tmp_path, monkeypatch):
+    (tmp_path / "ok").mkdir()
+    normal = read_record(run(a_config(tmp_path / "ok"), NOW, dry_run=True, sources=[FakeSource("HN", [make_item()])]))
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app, "build_digest", crash)
+    sources = [FakeSource("Anthropic", DegradedRaw([make_item(source="Anthropic")]))]
+    with pytest.raises(RuntimeError, match="boom"):
+        run(a_config(tmp_path), NOW, dry_run=True, sources=sources)
+
+    [crashed] = records(tmp_path)
+    assert crashed.keys() == normal.keys()
+    assert crashed["date"] is None and crashed["counts"] is None
+    assert crashed["send_error"] is None and crashed["all_sources_failed"] is None
+    assert crashed["degraded_sources"] == ["Anthropic (sitemap flood: 60 new URLs recorded unfetched)"]
+
+
 def test_a_run_that_crashes_after_the_digest_exists_writes_the_full_record_with_the_error(tmp_path):
     config = a_config(tmp_path)
     (tmp_path / "out").write_text("not a directory", encoding="utf-8")  # writing the Digest fails
@@ -381,14 +419,13 @@ def test_a_normal_run_record_has_no_error(tmp_path):
     assert read_record(result)["error"] is None
 
 
-def test_a_failed_record_write_is_logged_and_does_not_fail_the_run(tmp_path, caplog):
-    path = tmp_path / "config.toml"
-    path.write_text('[paths]\noutput_dir = "out"\nruns_dir = "taken"\n', encoding="utf-8")
-    (tmp_path / "taken").write_text("a file, not a directory", encoding="utf-8")
+def test_a_failed_record_write_is_logged_and_does_not_fail_the_run(tmp_path, caplog, monkeypatch):
+    def broken_write(*args, **kwargs):
+        raise ValueError("record not serialisable")  # not an OSError: any record problem is non-fatal
 
-    result = run(
-        load_config(path, env_file=None), NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])]
-    )
+    monkeypatch.setattr(app, "write_run_record", broken_write)
+
+    result = run(a_config(tmp_path), NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
 
     assert result.record_path is None
     assert result.output_path is not None and result.output_path.exists()

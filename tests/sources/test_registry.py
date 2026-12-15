@@ -2,13 +2,15 @@
 
 import sys
 import types
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped, fetch_all, load_sources
-from tests.conftest import NOW
+from tests.conftest import NOW, make_item
 
 REPO = Path(__file__).parent.parent.parent
 
@@ -102,6 +104,53 @@ def test_fetch_all_separates_skipped_from_failed_sources():
 
     assert result.skipped == ["Reddit (rate limited)"]
     assert result.failed == ["DeepMind"]
+
+
+class RawWithNotes:
+    def __init__(self, items, degraded):
+        self.items = items
+        self.degraded = degraded
+
+
+class ItemsSource:
+    """Fetches the given raw result and parses it into its ``items``."""
+
+    def __init__(self, name, raw):
+        self.name = name
+        self.raw = raw
+
+    def fetch(self, now):
+        return self.raw
+
+    def parse(self, raw):
+        return list(raw.items)
+
+
+def test_a_degraded_note_on_the_fetch_result_is_listed_and_its_items_kept():
+    item = make_item(source="Anthropic")
+    result = fetch_all(
+        [ItemsSource("Anthropic", RawWithNotes([item], ["sitemap flood: 60 new URLs recorded unfetched"]))], NOW
+    )
+
+    assert result.degraded == ["Anthropic (sitemap flood: 60 new URLs recorded unfetched)"]
+    assert result.items == [item]
+    assert result.failed == [] and result.skipped == []
+
+
+def test_an_item_without_a_time_zone_fails_its_source_and_the_run_goes_on():
+    naive = replace(make_item(source="HF Daily Papers"), published=datetime(2026, 12, 15, 5, 0))
+    good = make_item(source="Hacker News")
+
+    result = fetch_all(
+        [
+            ItemsSource("HF Daily Papers", RawWithNotes([naive], [])),
+            ItemsSource("Hacker News", RawWithNotes([good], [])),
+        ],
+        NOW,
+    )
+
+    assert result.failed == ["HF Daily Papers"]
+    assert result.items == [good]
 
 
 def test_enabled_source_without_an_authority_entry_logs_a_warning(tmp_path, fake_module, caplog):

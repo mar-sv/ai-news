@@ -98,6 +98,8 @@ def choose_picks(candidates: list[Story], llm: LLM | None, profile: str, count: 
     """
     if llm is None:
         return _fallback(Selection(note=NO_LLM_NOTE), candidates, count, paper_count)
+    if not candidates:
+        return Selection()  # nothing to choose from: a quiet day, not worth an LLM call
     system = SYSTEM_PROMPT.format(count=count, paper_count=paper_count, min_sources=BIG_CANDIDATE_MIN_SOURCES)
     prompt = build_prompt(candidates, profile)
     selection = Selection(request={"system": system, "prompt": prompt})

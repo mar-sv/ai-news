@@ -40,7 +40,21 @@ SAME_STORY_URLS = [
     ("https://arxiv.org/abs/2412.01234", "https://arxiv.org/pdf/2412.01234v2"),
     ("https://arxiv.org/abs/2412.01234v1", "https://arxiv.org/pdf/2412.01234.pdf"),
     ("https://arxiv.org/abs/2412.01234", "https://huggingface.co/papers/2412.01234"),
+    ("https://github.com/Foo/Bar", "https://github.com/foo/bar"),
+    ("https://github.com/Foo/Bar/issues", "https://www.github.com/foo/bar/issues"),
 ]
+
+
+def test_a_github_repo_story_keeps_the_link_as_the_source_gave_it(store):
+    digest = digest_of(
+        [
+            make_item(source="Hacker News", url="https://github.com/Foo/Bar"),
+            make_item(source="Reddit", url="https://github.com/foo/bar"),
+        ],
+        store,
+    )
+
+    assert [i.url for i in digest.picks[0].story.items] == ["https://github.com/Foo/Bar", "https://github.com/foo/bar"]
 
 
 @pytest.mark.parametrize(("a", "b"), SAME_STORY_URLS)
@@ -57,6 +71,9 @@ def test_url_identical_items_merge_into_one_story(store, a, b):
         ("https://example.com/post?id=3", "https://example.com/post?id=4"),
         ("https://example.com/a", "https://other.com/a"),
         ("https://arxiv.org/abs/2412.01234", "https://arxiv.org/abs/2412.01235"),
+        # Only the owner and repo are case-insensitive on GitHub; file paths are not.
+        ("https://github.com/foo/bar/blob/main/README.md", "https://github.com/foo/bar/blob/main/readme.md"),
+        ("https://example.com/Post", "https://example.com/post"),
     ],
 )
 def test_different_urls_stay_separate_stories(store, a, b):

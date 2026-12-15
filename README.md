@@ -86,6 +86,8 @@ and `out/` (dry-run output). Back up `data/ai-news.db`.
   Sources failed and all the others were skipped, that still counts as every Source failing;
   if every Source was skipped and none failed, the run exits 0 (nothing is broken, it's configured
   that way) with an empty Digest.
+  A *partial* Source (it ran but could not load everything, e.g. some Anthropic pages) counts as
+  having run; the footer lists it under "Partial Sources".
 - **sending failed** (missing recipient or SMTP settings, SMTP error). Nothing is recorded as seen,
   so the next run can send the same Stories.
 

@@ -1,5 +1,6 @@
 """Render seam: Digest -> HTML. Checks content and links, not exact markup."""
 
+from dataclasses import replace
 from datetime import date
 from html.parser import HTMLParser
 
@@ -127,6 +128,25 @@ def test_footer_lists_skipped_sources():
     page = Page(render(a_digest(skipped_sources=["Reddit (no credentials)"])))
 
     assert "Skipped Sources: Reddit (no credentials)" in page.text
+
+
+def test_footer_lists_partial_sources():
+    page = Page(render(a_digest(degraded_sources=["Anthropic (gave up loading https://www.anthropic.com/news/x)"])))
+
+    assert "Partial Sources: Anthropic (gave up loading https://www.anthropic.com/news/x)" in page.text
+
+
+def test_a_link_that_is_not_http_or_https_is_shown_as_plain_text():
+    digest = a_digest()
+    evil = make_item(source="Reddit", url="javascript:alert(1)", engagement=5)
+    digest.picks[0].story.items[0] = replace(digest.picks[0].story.items[0], url="javascript:alert(document.cookie)")
+    digest.picks[0].story.items.append(evil)
+    page = Page(render(digest))
+
+    assert not any(href.lower().startswith("javascript:") for _, href in page.links)
+    assert "Model X ships" in page.text
+    assert "Reddit · 5" in page.text
+    assert ("Hacker News · 812", "https://news.ycombinator.com/item?id=1") in page.links
 
 
 def test_big_stories_come_first_with_a_badge_and_their_blurb():

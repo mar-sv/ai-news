@@ -1,8 +1,7 @@
 """Config: one TOML file for everything tunable; secrets from env / ``.env``.
 
 Each ``[sources.<key>]`` table is handed as-is to that Source's ``create``, so a Source
-reads its own settings without changes here. ``raw`` keeps the whole TOML document
-for features that own their own table.
+reads its own settings without changes here.
 """
 
 from __future__ import annotations
@@ -34,7 +33,6 @@ class Config:
     recipient: str  # [email] recipient; empty means not set
     sources: Mapping[str, dict[str, Any]]
     runs_dir: Path = Path("runs")  # [paths] runs_dir: one JSON run record per run
-    raw: Mapping[str, Any] = field(default_factory=dict)
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
     llm_model: str = DEFAULT_MODEL
     model_cache: Path = Path("data/models")  # where fastembed keeps its model; set by load_config
@@ -78,7 +76,6 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         runs_dir=base / paths.get("runs_dir", "runs"),
         recipient=str(raw.get("email", {}).get("recipient", "")).strip(),
         sources=raw.get("sources", {}),
-        raw=raw,
         secrets=_secrets(env_file),
         llm_model=str(llm.get("model", DEFAULT_MODEL)),
         model_cache=base / paths["model_cache"] if "model_cache" in paths else database.parent / "models",
