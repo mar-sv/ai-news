@@ -50,3 +50,12 @@ min_points = 50
 [sources.anthropic]
 enabled = true
 max_new_pages = 50
+
+[sources.openai]
+enabled = true
+
+[sources.deepmind]
+enabled = true
+
+[sources.meta]
+enabled = true
