@@ -5,7 +5,7 @@ A personal daily email that surfaces the most important AI news of the last day 
 ## Language
 
 **Source**:
-One platform news comes from (Hacker News, Reddit, arXiv, a lab blog, GitHub trending). All subreddits together are one Source.
+One platform news comes from (Hacker News, Reddit, Hugging Face Daily Papers, a lab blog, GitHub trending). All subreddits together are one Source.
 _Avoid_: feed, site, channel
 
 **Item**:
@@ -23,7 +23,7 @@ The number of different Sources among a Story's Items; reposts within one Source
 A hand-set weight saying how much a Source's word counts on its own (an official lab blog counts more than a forum).
 
 **Digest**:
-One day's email: the Picks plus a short footer.
+One day's email: the Big Stories, the Picks, the Paper Picks and a short footer.
 _Avoid_: newsletter, report, brief
 
 **Candidate**:

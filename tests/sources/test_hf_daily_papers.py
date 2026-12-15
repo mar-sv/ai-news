@@ -71,6 +71,20 @@ def test_an_entry_missing_its_id_or_title_is_skipped(raw):
     assert len(HFDailyPapers().parse(raw)) == 10
 
 
+def test_an_entry_with_an_unreadable_date_is_skipped_like_one_missing_its_date(raw):
+    raw[0]["paper"]["submittedOnDailyAt"] = "yesterday"
+
+    assert len(HFDailyPapers().parse(raw)) == 11
+
+
+def test_every_entry_having_an_unreadable_date_raises(raw):
+    for entry in raw:
+        entry["paper"]["submittedOnDailyAt"] = "yesterday"
+
+    with pytest.raises(ValueError, match="has the API changed"):
+        HFDailyPapers().parse(raw)
+
+
 @pytest.mark.parametrize(
     "changed",
     [{"papers": []}, [], [{"title": "no paper object"}], [{"paper": "not an object"}]],

@@ -133,7 +133,9 @@ class AnthropicSource:
             store.add_known_anthropic_posts([_post(url, html, now) for url, html in pages.items()], now)
             store.clear_anthropic_fetch_failures(pages)
             if pending and not pages:
-                return _recent_or_raise(store, since, now, RuntimeError(f"{len(pending)} new URLs but no new page loaded"))
+                return _recent_or_raise(
+                    store, since, now, RuntimeError(f"{len(pending)} new URLs but no new page loaded")
+                )
             return AnthropicPages(pages=pages, recent=store.recent_anthropic_posts(since), fetched_at=now)
         finally:
             store.close()

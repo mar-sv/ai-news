@@ -105,7 +105,9 @@ class Store:
                 "ON CONFLICT(url) DO UPDATE SET failures = failures + 1",
                 (url,),
             )
-        (failures,) = self.conn.execute("SELECT failures FROM anthropic_fetch_failures WHERE url = ?", (url,)).fetchone()
+        (failures,) = self.conn.execute(
+            "SELECT failures FROM anthropic_fetch_failures WHERE url = ?", (url,)
+        ).fetchone()
         return int(failures)
 
     def clear_anthropic_fetch_failures(self, urls: Iterable[str]) -> None:

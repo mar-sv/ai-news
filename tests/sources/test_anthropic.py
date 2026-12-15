@@ -280,7 +280,9 @@ def test_a_failing_new_page_does_not_hide_a_post_stored_by_an_earlier_dry_run(tm
 def test_a_sitemap_flood_does_not_hide_a_post_stored_by_an_earlier_dry_run(tmp_path):
     db = tmp_path / "state.db"
     source(db, FakeWeb(sitemap=without(without(SITEMAP, POST_URL), OTHER_URL))).fetch(NOW - timedelta(days=1))
-    source(db, FakeWeb(sitemap=without(SITEMAP, OTHER_URL), pages={POST_URL: POST_PAGE})).fetch(NOW - timedelta(hours=1))
+    source(db, FakeWeb(sitemap=without(SITEMAP, OTHER_URL), pages={POST_URL: POST_PAGE})).fetch(
+        NOW - timedelta(hours=1)
+    )
 
     anth = AnthropicSource(db, get=FakeWeb(), max_new_pages=0)
     assert [i.url for i in anth.parse(anth.fetch(NOW))] == [POST_URL]
