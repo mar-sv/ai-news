@@ -35,9 +35,13 @@ ai_keywords = [
 
 [candidates]
 count = 30
+# Plus the top paper Stories by upvotes not already among the top `count`.
+papers = 10
 
 [picks]
 count = 7
+# Paper Picks, in their own Papers section; never also a Pick.
+papers = 2
 
 # The one Claude call that chooses Picks. The key comes from ANTHROPIC_API_KEY; without
 # it, Picks are the top Stories by score. The Profile file is passed to Claude verbatim.

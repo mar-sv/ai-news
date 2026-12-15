@@ -4,7 +4,9 @@ Candidate ids are ``s1``, ``s2``, ... in score order, so a canned reply can name
 """
 
 from dataclasses import replace
+from pathlib import Path
 
+from ai_news.config import load_config
 from ai_news.pipeline import PipelineSettings, build_digest
 from tests.conftest import NOW, make_item
 from tests.test_llm_picks import FakeLLM, candidates_sent, pick, seed_titles
@@ -152,3 +154,13 @@ def test_fallback_paper_picks_skip_papers_already_among_the_fallback_picks(store
 
     assert "Paper 2612.00001" in seed_titles(digest.picks)
     assert seed_titles(digest.paper_picks) == ["Paper 2612.00002", "Paper 2612.00003"]
+
+
+def test_paper_candidate_and_paper_pick_counts_come_from_config(tmp_path):
+    shipped = load_config(Path(__file__).parent.parent / "config.toml", env_file=None)
+    path = tmp_path / "config.toml"
+    path.write_text("[candidates]\npapers = 4\n\n[picks]\npapers = 1\n", encoding="utf-8")
+    custom = load_config(path, env_file=None)
+
+    assert (shipped.pipeline.paper_candidate_count, shipped.pipeline.paper_pick_count) == (10, 2)
+    assert (custom.pipeline.paper_candidate_count, custom.pipeline.paper_pick_count) == (4, 1)

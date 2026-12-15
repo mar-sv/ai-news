@@ -52,12 +52,15 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         raw = tomllib.load(f)
     base = path.parent
     llm = raw.get("llm", {})
+    candidates, picks = raw.get("candidates", {}), raw.get("picks", {})
 
     pipeline = PipelineSettings(
         window_hours=float(raw.get("window_hours", 36)),
         authority={k: float(v) for k, v in raw.get("authority", {}).items()},
-        candidate_count=int(raw.get("candidates", {}).get("count", 30)),
-        pick_count=int(raw.get("picks", {}).get("count", 7)),
+        candidate_count=int(candidates.get("count", 30)),
+        paper_candidate_count=int(candidates.get("papers", 10)),
+        pick_count=int(picks.get("count", 7)),
+        paper_pick_count=int(picks.get("papers", 2)),
         similarity_threshold=float(raw.get("similarity_threshold", 0.85)),
         profile=_profile(base, llm.get("profile")),
         novelty_days=float(raw.get("novelty_days", 14)),
