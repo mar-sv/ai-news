@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ log = logging.getLogger(__name__)
 
 KEEP_DAYS = 30
 PREFIX = "run-"
+_SUFFIX = re.compile(r"-\d+$")  # "-2", "-3", ... on a second record in the same second
 STAMP = "%Y-%m-%dT%H%M%S"  # local run time; sorts by date, and repeated runs on one day don't clash
 
 
@@ -31,9 +33,12 @@ def write_run_record(
     sent: bool = False,
     send_error: str | None = None,
     all_sources_failed: bool = False,
+    error: str | None = None,
 ) -> Path:
-    """Write this run's record as ``run-<YYYY-MM-DDTHHMMSS>.json`` and return its path."""
-    runs_dir.mkdir(parents=True, exist_ok=True)
+    """Write this run's record as ``run-<YYYY-MM-DDTHHMMSS>.json`` and return its path.
+
+    ``error`` is why the run crashed after the Digest was built, or None.
+    """
     seen_ids = {s.id for s in digest.seen}
     candidate_ids = [s.id for s in digest.candidates]
     record = {
@@ -43,6 +48,7 @@ def write_run_record(
         "sent": sent,
         "send_error": send_error,
         "all_sources_failed": all_sources_failed,
+        "error": error,
         "failed_sources": digest.footer.failed_sources,
         "skipped_sources": digest.footer.skipped_sources,
         "counts": {
@@ -61,9 +67,38 @@ def write_run_record(
         "llm": {"request": digest.llm_request or None, "reply": digest.llm_reply},
         "stories": [_story(s, seen=s.id in seen_ids) for s in digest.stories],
     }
-    path = runs_dir / f"{PREFIX}{now.strftime(STAMP)}.json"
-    path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
-    return path
+    return _write(record, runs_dir, now)
+
+
+def write_failed_run_record(
+    runs_dir: Path, now: datetime, *, dry_run: bool, failed: list[str], skipped: list[str], error: str | None
+) -> Path:
+    """A minimal record for a run that crashed before its Digest existed."""
+    record = {
+        "run_at": now.isoformat(),
+        "dry_run": dry_run,
+        "sent": False,
+        "error": error,
+        "failed_sources": failed,
+        "skipped_sources": skipped,
+    }
+    return _write(record, runs_dir, now)
+
+
+def _write(record: dict[str, Any], runs_dir: Path, now: datetime) -> Path:
+    """Write ``record`` to a new file; a second run in the same second gets ``-2``, ``-3``, ..."""
+    text = json.dumps(record, indent=2, ensure_ascii=False)  # before any file exists, so a bad record leaves none
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"{PREFIX}{now.strftime(STAMP)}"
+    n = 1
+    while True:
+        path = runs_dir / (f"{stem}.json" if n == 1 else f"{stem}-{n}.json")
+        try:
+            with path.open("x", encoding="utf-8") as f:
+                f.write(text)
+            return path
+        except FileExistsError:
+            n += 1
 
 
 def prune_run_records(runs_dir: Path, now: datetime, keep_days: float = KEEP_DAYS) -> list[Path]:
@@ -73,11 +108,13 @@ def prune_run_records(runs_dir: Path, now: datetime, keep_days: float = KEEP_DAY
     """
     if not runs_dir.is_dir():
         return []
+    # The file name holds the naive local run time, so it is compared with local wall clock:
+    # tolerant of DST shifts to about an hour, and assumes the server's time zone stays put.
     cutoff = now.replace(tzinfo=None) - timedelta(days=keep_days)
     pruned: list[Path] = []
     for path in sorted(runs_dir.glob(f"{PREFIX}*.json")):
         try:
-            run_at = datetime.strptime(path.stem.removeprefix(PREFIX), STAMP)
+            run_at = datetime.strptime(_SUFFIX.sub("", path.stem.removeprefix(PREFIX)), STAMP)
         except ValueError:
             continue
         if run_at < cutoff:

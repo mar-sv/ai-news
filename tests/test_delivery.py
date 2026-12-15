@@ -2,6 +2,7 @@
 Picks as Seen Stories. A fake mailer stands in for SMTP; nothing touches the network.
 """
 
+import json
 import sqlite3
 from datetime import timedelta
 from email.utils import parsedate_to_datetime
@@ -112,6 +113,11 @@ def test_if_recording_seen_stories_fails_after_sending_it_is_logged_and_raised(t
 
     assert len(mailer.sent) == 1
     assert "Digest sent but Seen Stories not recorded: database is locked" in caplog.text
+    # The run record is still written, showing the email went out and why the run failed.
+    [path] = (tmp_path / "runs").glob("run-*.json")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert record["sent"] is True
+    assert "database is locked" in record["error"]
 
 
 def test_a_dry_run_sends_nothing_and_records_nothing(tmp_path):
