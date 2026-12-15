@@ -1,8 +1,10 @@
 """The pipeline seam: ``build_digest(items, now, store, embedder, llm) -> Digest``.
 
-Fetching and sending sit outside. Each step is its own function so later features
-(embedding clusters, novelty, LLM picks, paper candidates) replace or add a step
-rather than rewriting ``build_digest``.
+Fetching, rendering and sending sit outside. ``build_digest`` runs these steps in order:
+drop Items outside the window, canonicalize URLs, merge Items with the same canonical
+URL into Stories, cluster Stories by embedding (with an embedder), rank and number them,
+drop Seen Stories, select the Candidates (top by score plus top papers by upvotes), and
+let the LLM choose the Big Stories, Picks and Paper Picks (or fall back to score order).
 """
 
 from __future__ import annotations

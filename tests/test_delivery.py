@@ -4,6 +4,7 @@ Picks as Seen Stories. A fake mailer stands in for SMTP; nothing touches the net
 
 import json
 import sqlite3
+import tomllib
 from datetime import timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -158,7 +159,7 @@ def test_shipped_config_sets_a_14_day_novelty_window_and_a_recipient_key():
     config = load_config(REPO / "config.toml", env_file=None)
 
     assert config.pipeline.novelty_days == 14
-    assert "recipient" in config.raw["email"]
+    assert "recipient" in tomllib.loads((REPO / "config.toml").read_text(encoding="utf-8"))["email"]
 
 
 class FakeSmtp:
