@@ -265,3 +265,39 @@ def test_the_llm_is_shown_only_candidates_that_are_not_seen_stories(tmp_path):
     [prompt] = llm.prompts
     assert "Fresh open-weight model" in prompt
     assert "Claude 9 released" not in prompt and "New GPU benchmark" not in prompt
+
+
+def test_an_anthropic_post_sent_one_day_is_dropped_as_a_seen_story_when_re_emitted_the_next(tmp_path):
+    """Day 2 the Anthropic Source re-emits the stored post (still inside the window); its
+    Item URL must match the Seen Story's canonical URLs so it is not sent again."""
+    from ai_news.sources.anthropic import AnthropicSource
+    from tests.sources.test_anthropic import POST_URL, SITEMAP, SITEMAP_URL, FakeWeb, without
+
+    config = a_config(tmp_path)
+    day1 = NOW
+    day2 = NOW + timedelta(hours=12)
+    page = (
+        '<html><head><meta property="og:title" content="Introducing Claude 9"/>'
+        f'<meta property="article:published_time" content="{(day1 - timedelta(hours=2)).isoformat()}"/>'
+        "</head></html>"
+    )
+    # Seed run: known URLs recorded, nothing emitted.
+    AnthropicSource(config.database, get=FakeWeb(sitemap=without(SITEMAP, POST_URL))).fetch(day1 - timedelta(days=1))
+
+    mailer = FakeMailer()
+    first = run(
+        config,
+        day1,
+        dry_run=False,
+        sources=[AnthropicSource(config.database, get=FakeWeb(pages={POST_URL: page}))],
+        mailer=mailer,
+    )
+    assert first.sent
+    assert "Introducing Claude 9" in mailer.sent[0]["html"]
+
+    web = FakeWeb(pages={POST_URL: page})
+    second = run(config, day2, dry_run=False, sources=[AnthropicSource(config.database, get=web)], mailer=mailer)
+
+    assert web.requested == [SITEMAP_URL]  # sitemap only: re-emitted from the store
+    assert [i.url for s in second.digest.seen for i in s.items] == [POST_URL]
+    assert "Introducing Claude 9" not in mailer.sent[1]["html"]
