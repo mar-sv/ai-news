@@ -94,3 +94,13 @@ def test_a_skipped_source_is_listed_in_the_footer_apart_from_failed_ones(tmp_pat
     assert result.digest.footer.skipped_sources == ["Reddit (no credentials)"]
     assert result.digest.footer.failed_sources == []
     assert "Skipped Sources: Reddit (no credentials)" in result.html
+
+
+def test_authority_comes_only_from_config(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[authority]\n"Hacker News" = 2\n', encoding="utf-8")
+
+    config = load_config(path, env_file=None)
+
+    assert config.pipeline.authority == {"Hacker News": 2}
+    assert config.pipeline.authority_of("OpenAI") == 1.0  # unlisted Source: the default

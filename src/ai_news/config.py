@@ -16,7 +16,7 @@ from typing import Any
 
 from dotenv import dotenv_values
 
-from ai_news.pipeline import DEFAULT_AUTHORITY, PipelineSettings
+from ai_news.pipeline import PipelineSettings
 
 DEFAULT_CONFIG = Path("config.toml")
 DEFAULT_ENV_FILE = Path(".env")
@@ -50,7 +50,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
 
     pipeline = PipelineSettings(
         window_hours=float(raw.get("window_hours", 36)),
-        authority={**DEFAULT_AUTHORITY, **raw.get("authority", {})},
+        authority={k: float(v) for k, v in raw.get("authority", {}).items()},
         candidate_count=int(raw.get("candidates", {}).get("count", 30)),
         pick_count=int(raw.get("picks", {}).get("count", 7)),
     )

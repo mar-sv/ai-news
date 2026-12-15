@@ -16,24 +16,13 @@ from ai_news.canonical import canonicalize
 from ai_news.models import Digest, Footer, Item, Pick, Story
 from ai_news.store import Store
 
-DEFAULT_AUTHORITY: Mapping[str, float] = {
-    "OpenAI": 3,
-    "Anthropic": 3,
-    "DeepMind": 3,
-    "GitHub trending": 3,
-    "Meta": 2,
-    "HF Daily Papers": 1.5,
-    "Hacker News": 1,
-    "Reddit": 1,
-}
-
 NO_LLM_NOTE = "No LLM configured: Picks are the top Stories by score, without blurbs."
 
 
 @dataclass(frozen=True)
 class PipelineSettings:
     window_hours: float = 36
-    authority: Mapping[str, float] = field(default_factory=lambda: dict(DEFAULT_AUTHORITY))
+    authority: Mapping[str, float] = field(default_factory=dict)  # from config.toml [authority]
     default_authority: float = 1.0  # for a Source missing from ``authority``
     candidate_count: int = 30
     pick_count: int = 7

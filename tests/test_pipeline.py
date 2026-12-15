@@ -6,12 +6,14 @@ and Picks come from the no-LLM fallback.
 
 import pytest
 
-from ai_news.pipeline import build_digest
+from ai_news.pipeline import PipelineSettings, build_digest
 from tests.conftest import NOW, make_item
 
+SETTINGS = PipelineSettings(authority={"OpenAI": 3, "Hacker News": 1, "Reddit": 1})
 
-def digest_of(items, store, **kwargs):
-    return build_digest(items, NOW, store, embedder=None, llm=None, **kwargs)
+
+def digest_of(items, store, settings=SETTINGS):
+    return build_digest(items, NOW, store, embedder=None, llm=None, settings=settings)
 
 
 def pick_urls(digest):
