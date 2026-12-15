@@ -36,9 +36,15 @@ def fake_module(monkeypatch):
 def test_shipped_config_loads_hacker_news_without_fetching():
     loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
 
-    assert [type(s) for s in loaded.sources] == [HackerNews]
+    assert HackerNews in [type(s) for s in loaded.sources]
     assert loaded.failed == []
     assert loaded.skipped == []
+
+
+def test_shipped_config_loads_the_lab_rss_sources():
+    loaded = load_sources(load_config(REPO / "config.toml", env_file=None))
+
+    assert {"OpenAI", "DeepMind", "Meta"} <= {s.name for s in loaded.sources}
 
 
 def test_unknown_source_key_is_recorded_as_failed(tmp_path):
@@ -93,3 +99,20 @@ def test_fetch_all_separates_skipped_from_failed_sources():
 
     assert result.skipped == ["Reddit (rate limited)"]
     assert result.failed == ["DeepMind"]
+
+
+def test_enabled_source_without_an_authority_entry_logs_a_warning(tmp_path, fake_module, caplog):
+    fake_module(lambda settings, config: StubSource("Fake Source", OSError()))
+
+    loaded = load_sources(a_config(tmp_path, '[authority]\n"Hacker News" = 1\n\n[sources.fake]\n'))
+
+    assert len(loaded.sources) == 1
+    assert any(r.levelname == "WARNING" and "Fake Source" in r.getMessage() for r in caplog.records)
+
+
+def test_source_with_an_authority_entry_logs_no_warning(tmp_path, fake_module, caplog):
+    fake_module(lambda settings, config: StubSource("Fake Source", OSError()))
+
+    load_sources(a_config(tmp_path, '[authority]\n"Fake Source" = 2\n\n[sources.fake]\n'))
+
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
