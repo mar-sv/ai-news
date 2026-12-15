@@ -4,6 +4,10 @@
 # Items older than this are dropped.
 window_hours = 36
 
+# Cosine similarity at or above which an Item joins a Story (bge runs high: tune with
+# --debug-clusters). Also used to match Seen Stories.
+similarity_threshold = 0.85
+
 # Hacker News (and later GitHub trending) Items must match one of these, as a whole
 # word, case-insensitive; a plural "s"/"es" also matches.
 ai_keywords = [
