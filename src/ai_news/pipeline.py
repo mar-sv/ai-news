@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from ai_news.canonical import canonicalize
+from ai_news.clustering import cluster
 from ai_news.embedding import Embedder
 from ai_news.llm import LLM
 from ai_news.models import Digest, Footer, Item, Pick, Story
@@ -27,6 +28,7 @@ class PipelineSettings:
     default_authority: float = 1.0  # for a Source missing from ``authority``
     candidate_count: int = 30
     pick_count: int = 7
+    similarity_threshold: float = 0.85  # cosine; Items at or above it join one Story
 
     def authority_of(self, source: str) -> float:
         return float(self.authority.get(source, self.default_authority))
@@ -42,14 +44,17 @@ def build_digest(
 ) -> Digest:
     """Turn fetched Items into a Digest.
 
-    ``embedder`` and ``llm`` are not wired yet: Stories come from canonical-URL merging
-    and Picks from the no-LLM fallback (top Candidates by score).
+    Without an ``embedder`` Stories come from canonical-URL merging alone. ``llm`` is not
+    wired yet: Picks come from the no-LLM fallback (top Candidates by score).
     """
     settings = settings or PipelineSettings()
     items = within_window(items, now, settings.window_hours)
     items = [replace(i, canonical_url=canonicalize(i.url)) for i in items]
     stories = merge_by_url(items, settings)
+    if embedder is not None:
+        stories = cluster(stories, embedder, settings.similarity_threshold, settings.authority_of)
     stories = rank(stories, now, settings)
+    assign_ids(stories)
     candidates = stories[: settings.candidate_count]
     picks = fallback_picks(candidates, settings.pick_count)
     notes = [NO_LLM_NOTE]
@@ -98,6 +103,12 @@ def rank(stories: list[Story], now: datetime, settings: PipelineSettings) -> lis
         story.age_hours = max((now - newest).total_seconds() / 3600, 0.0)
         story.score = (3 * story.distinct_sources + story.authority) * 0.5 ** (story.age_hours / 24)
     return sorted(stories, key=lambda s: s.score, reverse=True)
+
+
+def assign_ids(stories: list[Story]) -> None:
+    """Give each Story an id, ``s1``, ``s2``, ... in rank order; stable within a run."""
+    for n, story in enumerate(stories, start=1):
+        story.id = f"s{n}"
 
 
 def fallback_picks(candidates: list[Story], count: int) -> list[Pick]:

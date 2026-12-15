@@ -4,6 +4,10 @@
 # Items older than this are dropped.
 window_hours = 36
 
+# Cosine similarity at or above which an Item joins a Story (bge runs high: tune with
+# --debug-clusters). Also used to match Seen Stories.
+similarity_threshold = 0.85
+
 # Hacker News (and later GitHub trending) Items must match one of these, as a whole
 # word, case-insensitive; a plural "s"/"es" also matches.
 ai_keywords = [
@@ -40,6 +44,12 @@ database = "data/ai-news.db"
 [sources.hackernews]
 enabled = true
 min_points = 50
+
+# No feed: diffs sitemap /news/ and /research/ URLs against known URLs in the database.
+# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched.
+[sources.anthropic]
+enabled = true
+max_new_pages = 50
 
 # App-only OAuth; needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in env / .env, otherwise
 # skipped and noted in the footer. No keyword filter. All subreddits are one Source.

@@ -26,11 +26,13 @@ class Story:
     """A group of Items about the same event. ``items[0]`` is the seed Item."""
 
     items: list[Item]
-    id: str = ""  # stable within a run; how the LLM refers to a Candidate. Not assigned yet.
+    id: str = ""  # stable within a run; how the LLM refers to a Candidate
     distinct_sources: int = 0
     authority: float = 0.0  # max Authority over the Items
     age_hours: float = 0.0  # age of the newest Item
     score: float = 0.0
+    vector: list[float] | None = None  # mean embedding of the Items; None without an embedder
+    similarities: list[float] | None = None  # per Item (same order), cosine to ``vector``
 
     @property
     def seed(self) -> Item:
