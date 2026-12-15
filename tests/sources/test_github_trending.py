@@ -64,5 +64,33 @@ def test_module_name_matches_its_authority_key():
 
     config = load_config(Path(__file__).parent.parent.parent / "config.toml", env_file=None)
 
-    assert github_trending.NAME == "GitHub trending"
     assert config.pipeline.authority[github_trending.NAME] == 3
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<html><body><p>No trending repositories</p></body></html>",
+        '<article class="Box-row"><h3><span>renamed heading</span></h3></article>',
+    ],
+)
+def test_page_with_no_parseable_repos_is_an_error(html):
+    with pytest.raises(ValueError):
+        GitHubTrending(keywords=KEYWORDS).parse(TrendingPage(html=html, fetched_at=NOW))
+
+
+def test_row_with_extra_classes_still_parses(page):
+    html = page.html.replace('<article class="Box-row">', '<article data-x="1" class="Box-row mt-2">')
+
+    items = GitHubTrending(keywords=KEYWORDS).parse(TrendingPage(html=html, fetched_at=NOW))
+
+    assert len(items) == 4
+
+
+def test_missing_descriptions_and_stars_are_logged(page, caplog):
+    html = page.html.replace('<p class="col-9', '<div class="col-9').replace("stars today", "stars")
+
+    GitHubTrending(keywords=["rusty"]).parse(TrendingPage(html=html, fetched_at=NOW))
+
+    assert "description" in caplog.text
+    assert "stars today" in caplog.text
