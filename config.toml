@@ -52,6 +52,8 @@ recipient = ""
 [paths]
 output_dir = "out"
 database = "data/ai-news.db"
+# The embedding model's download cache; defaults to a "models" folder beside the database.
+# model_cache = "data/models"
 
 # One table per Source; the key is the module name under ai_news/sources/.
 [sources.hackernews]
@@ -59,7 +61,8 @@ enabled = true
 min_points = 50
 
 # No feed: diffs sitemap /news/ and /research/ URLs against known URLs in the database.
-# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched.
+# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched
+# and the Source is listed as skipped in the footer.
 [sources.anthropic]
 enabled = true
 max_new_pages = 50

@@ -169,3 +169,14 @@ def test_each_item_carries_its_similarity_to_the_story(store):
 
     # The mean is at 45 degrees to both.
     assert story.similarities == pytest.approx([0.7071, 0.7071], abs=1e-4)
+
+
+def test_an_embedder_returning_the_wrong_number_of_vectors_fails_clearly(store):
+    class ShortEmbedder:
+        def embed(self, texts: Sequence[str]) -> list[list[float]]:
+            return [[1.0, 0.0]]
+
+    items = [make_item(url="https://example.com/a"), make_item(url="https://example.com/b")]
+
+    with pytest.raises(AssertionError, match="embedder returned 1 vectors for 2 Items"):
+        build_digest(items, NOW, store, embedder=ShortEmbedder(), llm=None, settings=SETTINGS)

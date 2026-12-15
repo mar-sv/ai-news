@@ -31,7 +31,9 @@ class Story:
     authority: float = 0.0  # max Authority over the Items
     age_hours: float = 0.0  # age of the newest Item
     score: float = 0.0
-    vector: list[float] | None = None  # mean embedding of the Items; None without an embedder
+    # Un-normalised mean of the Items' embeddings: compare with cosine, not dot product.
+    # None without an embedder.
+    vector: list[float] | None = None
     similarities: list[float] | None = None  # per Item (same order), cosine to ``vector``
 
     @property

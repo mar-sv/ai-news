@@ -6,7 +6,10 @@ for their title and publish date. ``lastmod`` is ignored: it changes on old post
 
 The first run (no known URLs) records every current post and emits nothing, so the first
 Digest is not flooded with old posts. Known URLs are fetch state, so they are recorded on
-every run, ``--dry-run`` included.
+every run, ``--dry-run`` included. So that a post seen first by a dry run or a failed run
+still reaches the next sent Digest, each fetched post is stored with its title and date,
+and every run emits all stored posts first seen inside the window; Seen Stories stop
+them being sent twice. Rows recorded without a page (first run, flood) are never emitted.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, time, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -25,7 +28,8 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from ai_news.models import Item
-from ai_news.store import Store
+from ai_news.sources import SourceSkipped
+from ai_news.store import KnownAnthropicPost, Store
 
 if TYPE_CHECKING:
     from ai_news.config import Config
@@ -42,9 +46,11 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class AnthropicPages:
-    """What ``fetch`` hands to ``parse``: the HTML of each new post page, by URL."""
+    """What ``fetch`` hands to ``parse``: the HTML of each new post page, by URL, and the
+    stored posts first seen inside the window."""
 
     pages: dict[str, str] = field(default_factory=dict)
+    recent: list[KnownAnthropicPost] = field(default_factory=list)
     fetched_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -74,10 +80,12 @@ class AnthropicSource:
         database: Path,
         get: Callable[[str], str] = _http_get,
         max_new_pages: int = 50,
+        window_hours: float = 36,
     ) -> None:
         self.database = database
         self.get = get
         self.max_new_pages = max_new_pages
+        self.window_hours = window_hours
 
     def fetch(self, now: datetime) -> AnthropicPages:
         urls = post_urls(self.get(SITEMAP))
@@ -96,7 +104,7 @@ class AnthropicSource:
                     self.max_new_pages,
                 )
                 store.add_known_anthropic_urls(new, now)
-                return AnthropicPages(fetched_at=now)
+                raise SourceSkipped(f"sitemap flood: {len(new)} URLs recorded")
 
             pages: dict[str, str] = {}
             for url in new:
@@ -104,24 +112,35 @@ class AnthropicSource:
                     pages[url] = self.get(url)
                 except Exception as e:
                     log.warning("Anthropic: could not fetch %s, will retry next run: %s", url, e)
-            # Only pages we hold are recorded; parse turns every one of them into an Item.
-            store.add_known_anthropic_urls(pages, now)
-            return AnthropicPages(pages=pages, fetched_at=now)
+            if new and not pages:
+                # Nothing is recorded, so every page is retried next run.
+                raise RuntimeError(f"Anthropic: {len(new)} new URLs but no new page loaded")
+            # Only pages we hold are recorded, with what parse needs to emit them again.
+            store.add_known_anthropic_posts([_post(url, html, now) for url, html in pages.items()], now)
+            recent = store.recent_anthropic_posts(since=now - timedelta(hours=self.window_hours))
+            return AnthropicPages(pages=pages, recent=recent, fetched_at=now)
         finally:
             store.close()
 
     def parse(self, raw: AnthropicPages) -> list[Item]:
-        return [_item(url, html, raw.fetched_at) for url, html in raw.pages.items()]
+        posts = {url: _post(url, html, raw.fetched_at) for url, html in raw.pages.items()}
+        for post in raw.recent:
+            posts.setdefault(post.url, post)
+        return [_item(post) for post in posts.values()]
 
 
-def _item(url: str, html: str, fetched_at: datetime) -> Item:
+def _item(post: KnownAnthropicPost) -> Item:
+    assert post.title is not None and post.published is not None, f"unfetched post {post.url}"
+    return Item(source=NAME, title=post.title, url=post.url, published=post.published, summary=post.summary)
+
+
+def _post(url: str, html: str, fetched_at: datetime) -> KnownAnthropicPost:
     page = _PageMeta()
     page.feed(html)
     title = page.meta.get("og:title") or _TITLE_SUFFIX.sub("", page.title).strip() or _title_from_slug(url)
-    return Item(
-        source=NAME,
-        title=title,
+    return KnownAnthropicPost(
         url=url,
+        title=title,
         published=_published(page, fetched_at),
         summary=page.meta.get("og:description") or page.meta.get("description") or None,
     )
@@ -137,6 +156,8 @@ def _published(page: _PageMeta, fetched_at: datetime) -> datetime:
             continue
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=UTC)
+        # Anthropic pages currently give a date as midnight UTC (e.g. 2026-12-10T00:00:00.000Z),
+        # so midnight UTC is read as "day only". Revisit if the page date format changes.
         if len(value) == 10 or parsed.astimezone(UTC).time() == time(0, 0):
             # Only a day is known: take its last second, but never later than now.
             day_end = datetime.combine(parsed.astimezone(UTC).date(), time(23, 59, 59), UTC)
@@ -159,7 +180,6 @@ class _PageMeta(HTMLParser):
         self.time_datetime: str | None = None
         self.json_ld_date: str | None = None
         self._in: str | None = None
-        self._json_ld = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = {k.lower(): v or "" for k, v in attrs}
@@ -197,4 +217,8 @@ def _date_published(json_ld: str) -> str | None:
 
 
 def create(settings: dict[str, Any], config: Config) -> AnthropicSource:
-    return AnthropicSource(config.database, max_new_pages=int(settings.get("max_new_pages", 50)))
+    return AnthropicSource(
+        config.database,
+        max_new_pages=int(settings.get("max_new_pages", 50)),
+        window_hours=config.window_hours,
+    )

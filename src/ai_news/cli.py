@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
         config,
         datetime.now().astimezone(),
         dry_run=args.dry_run,
-        embedder=FastEmbedEmbedder(),
+        embedder=FastEmbedEmbedder(cache_dir=config.model_cache),
         llm=create_llm(config),
         debug_clusters=args.debug_clusters,
     )

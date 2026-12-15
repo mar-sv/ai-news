@@ -18,6 +18,16 @@ from ai_news.models import Pick
 
 
 @dataclass(frozen=True)
+class KnownAnthropicPost:
+    """A known Anthropic post URL; ``title`` and ``published`` are None if never fetched."""
+
+    url: str
+    title: str | None = None
+    published: datetime | None = None
+    summary: str | None = None
+
+
+@dataclass(frozen=True)
 class SeenStory:
     """A Story included in an earlier Digest, remembered so it isn't sent again."""
 
@@ -50,18 +60,48 @@ class Store:
         return {url: datetime.fromisoformat(first_seen) for url, first_seen in rows}
 
     def add_known_anthropic_urls(self, urls: Iterable[str], first_seen: datetime) -> None:
-        """Remember ``urls``; a URL already known keeps its original ``first_seen``."""
+        """Remember ``urls`` without their pages; such rows are never emitted as Items.
+
+        A URL already known keeps its original ``first_seen``.
+        """
+        self.add_known_anthropic_posts([KnownAnthropicPost(url) for url in urls], first_seen)
+
+    def add_known_anthropic_posts(self, posts: Iterable[KnownAnthropicPost], first_seen: datetime) -> None:
+        """Remember fetched posts with their title and date; a known URL keeps its row."""
         self._create_known_anthropic_urls()
+        rows = [
+            (p.url, first_seen.isoformat(), p.title, p.published and p.published.isoformat(), p.summary) for p in posts
+        ]
         with self.conn:
             self.conn.executemany(
-                "INSERT OR IGNORE INTO known_anthropic_urls (url, first_seen) VALUES (?, ?)",
-                [(url, first_seen.isoformat()) for url in urls],
+                "INSERT OR IGNORE INTO known_anthropic_urls (url, first_seen, title, published, summary) "
+                "VALUES (?, ?, ?, ?, ?)",
+                rows,
             )
+
+    def recent_anthropic_posts(self, since: datetime) -> list[KnownAnthropicPost]:
+        """Fetched posts (with a title) first seen at or after ``since``, oldest first."""
+        self._create_known_anthropic_urls()
+        rows = self.conn.execute(
+            "SELECT url, first_seen, title, published, summary FROM known_anthropic_urls "
+            "WHERE title IS NOT NULL AND published IS NOT NULL ORDER BY first_seen, url"
+        ).fetchall()
+        return [
+            KnownAnthropicPost(url, title, datetime.fromisoformat(published), summary)
+            for url, first_seen, title, published, summary in rows
+            if datetime.fromisoformat(first_seen) >= since
+        ]
 
     def _create_known_anthropic_urls(self) -> None:
         self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS known_anthropic_urls (url TEXT PRIMARY KEY, first_seen TEXT NOT NULL)"
+            "CREATE TABLE IF NOT EXISTS known_anthropic_urls ("
+            "url TEXT PRIMARY KEY, first_seen TEXT NOT NULL, title TEXT, published TEXT, summary TEXT)"
         )
+        # Databases from before posts were stored have only (url, first_seen).
+        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(known_anthropic_urls)")}
+        for column in ("title", "published", "summary"):
+            if column not in columns:
+                self.conn.execute(f"ALTER TABLE known_anthropic_urls ADD COLUMN {column} TEXT")
 
     # --- Seen Stories (novelty) ------------------------------------------------
 

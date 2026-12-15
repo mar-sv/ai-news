@@ -97,7 +97,11 @@ def send(result: RunResult, config: Config, mailer: Mailer | None, store: Store,
         return
     result.sent = True
     log.info("Sent the Digest to %s", config.recipient)
-    store.add_seen_stories(digest.big_stories + digest.picks + digest.paper_picks, sent_at=now)
+    try:
+        store.add_seen_stories(digest.big_stories + digest.picks + digest.paper_picks, sent_at=now)
+    except Exception as e:
+        log.error("Digest sent but Seen Stories not recorded: %s", e)
+        raise
 
 
 def write_html(html: str, output_dir: Path, digest: Digest) -> Path:
