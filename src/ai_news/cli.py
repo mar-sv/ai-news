@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 from ai_news.app import run
@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run:
         logging.error("Sending is not implemented yet; run with --dry-run.")
         return 2
-    result = run(config, datetime.now(UTC), dry_run=True)
+    # Local time: the Digest is dated by the local day it is sent on.
+    result = run(config, datetime.now().astimezone(), dry_run=True)
     print(result.output_path)
     return 0
