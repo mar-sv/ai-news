@@ -89,9 +89,7 @@ class Selection:
     reply: str | None = None  # raw reply, for run records
 
 
-def choose_picks(
-    candidates: list[Story], llm: LLM | None, profile: str, count: int, paper_count: int = 0
-) -> Selection:
+def choose_picks(candidates: list[Story], llm: LLM | None, profile: str, count: int, paper_count: int = 0) -> Selection:
     """Big Stories, Picks and Paper Picks for the Digest; they never overlap.
 
     A Pick or Paper Pick the LLM flags Big goes only in ``big_stories``.
