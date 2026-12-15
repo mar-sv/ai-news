@@ -104,3 +104,44 @@ def test_authority_comes_only_from_config(tmp_path):
 
     assert config.pipeline.authority == {"Hacker News": 2}
     assert config.pipeline.authority_of("OpenAI") == 1.0  # unlisted Source: the default
+
+
+def test_shipped_config_sets_the_similarity_threshold():
+    config = load_config(REPO / "config.toml", env_file=None)
+
+    assert config.pipeline.similarity_threshold == 0.85
+
+
+class FixedEmbedder:
+    def __init__(self, vectors):
+        self.vectors = vectors
+
+    def embed(self, texts):
+        return [self.vectors[t.split("\n")[0]] for t in texts]
+
+
+def test_debug_clusters_writes_each_story_with_its_items_sources_and_similarities(tmp_path):
+    config = a_config(tmp_path)
+    sources = [
+        FakeSource("Hacker News", [make_item(source="Hacker News", title="Claude 9 is out", url="https://a.com/1")]),
+        FakeSource("Reddit", [make_item(source="Reddit", title="Anthropic ships Claude 9", url="https://b.com/2")]),
+    ]
+    embedder = FixedEmbedder({"Claude 9 is out": [1.0, 0.0], "Anthropic ships Claude 9": [0.96, 0.28]})
+
+    result = run(config, NOW, dry_run=True, sources=sources, embedder=embedder, debug_clusters=True)
+
+    assert result.clusters_path == tmp_path / "out" / "clusters-2026-12-15.txt"
+    assert result.clusters_path is not None
+    text = result.clusters_path.read_text(encoding="utf-8")
+    assert "Claude 9 is out" in text
+    assert "Anthropic ships Claude 9" in text
+    assert "Hacker News" in text and "Reddit" in text
+    assert "0.99" in text  # each Item's cosine to the Story's mean vector
+
+
+def test_without_debug_clusters_no_cluster_dump_is_written(tmp_path):
+    config = a_config(tmp_path)
+
+    result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", [make_item()])])
+
+    assert result.clusters_path is None
