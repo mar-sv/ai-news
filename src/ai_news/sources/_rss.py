@@ -6,7 +6,6 @@ each wrap it with their own feed URL.
 
 from __future__ import annotations
 
-import html
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -16,10 +15,9 @@ from email.utils import parsedate_to_datetime
 import httpx
 
 from ai_news.models import Item
+from ai_news.sources._text import plain_text, unescaped
 
 USER_AGENT = "ai-news-digest/0.1 (+personal RSS reader)"
-_TAG = re.compile(r"<[^>]+>")
-_SPACE = re.compile(r"\s+")
 # WordPress appends "The post <title> appeared first on <site>." to every description.
 _WORDPRESS_FOOTER = re.compile(r"<p>\s*The post .*? appeared first on .*?</p>", re.DOTALL)
 
@@ -45,13 +43,24 @@ class RssSource:
         return Feed(xml=response.content, since=now - timedelta(hours=self.window_hours))
 
     def parse(self, raw: Feed) -> list[Item]:
+        """Items published since ``raw.since``.
+
+        A document that is not XML raises ``ParseError``; one with no ``<item>`` (e.g. the feed
+        moved to Atom) or no readable ``pubDate`` raises ``ValueError``, so a changed format shows
+        up as a failed Source rather than a quiet one.
+        """
+        entries = list(ET.fromstring(raw.xml).iter("item"))
+        if not entries:
+            raise ValueError(f"{self.name}: feed has no <item> elements")
+        dated = [(entry, _date(entry.findtext("pubDate"))) for entry in entries]
+        if all(published is None for _, published in dated):
+            raise ValueError(f"{self.name}: no <item> has a readable pubDate")
         items = []
-        for entry in ET.fromstring(raw.xml).iter("item"):
-            published = _date(entry.findtext("pubDate"))
+        for entry, published in dated:
             # Big feeds (OpenAI's has ~1,400 entries) are cut to the window before building Items.
             if published is None or published < raw.since:
                 continue
-            title = _text(entry.findtext("title"))
+            title = unescaped(entry.findtext("title"))
             link = (entry.findtext("link") or "").strip()
             if not title or not link:
                 continue
@@ -61,7 +70,7 @@ class RssSource:
                     title=title,
                     url=link,
                     published=published,
-                    summary=_text(_WORDPRESS_FOOTER.sub("", entry.findtext("description") or "")),
+                    summary=plain_text(_WORDPRESS_FOOTER.sub("", entry.findtext("description") or "")),
                 )
             )
         return items
@@ -75,9 +84,3 @@ def _date(value: str | None) -> datetime | None:
     except (TypeError, ValueError):
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-
-
-def _text(markup: str | None) -> str | None:
-    if not markup:
-        return None
-    return _SPACE.sub(" ", html.unescape(_TAG.sub(" ", markup))).strip() or None

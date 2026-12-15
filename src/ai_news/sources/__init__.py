@@ -81,19 +81,21 @@ def load_sources(config: Config) -> LoadResult:
         try:
             module = importlib.import_module(f"{__name__}.{key}")
             name = getattr(module, "NAME", key)
-            if name not in config.pipeline.authority:
-                log.warning(
-                    "Source %s has no entry in the [authority] table; using the default Authority %s",
-                    name,
-                    config.pipeline.default_authority,
-                )
             result.sources.append(module.create(settings, config))
         except SourceSkipped as skipped:
             log.info("Source %s skipped: %s", name, skipped)
             result.skipped.append(skip_label(name, skipped))
+            continue
         except Exception:
             log.exception("Source %s could not be created", name)
             result.failed.append(name)
+            continue
+        if name not in config.pipeline.authority:
+            log.warning(
+                "Source %s has no entry in the [authority] table; using the default Authority %s",
+                name,
+                config.pipeline.default_authority,
+            )
     return result
 
 

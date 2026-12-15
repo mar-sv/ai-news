@@ -109,3 +109,14 @@ def test_source_with_an_authority_entry_logs_no_warning(tmp_path, fake_module, c
     load_sources(a_config(tmp_path, '[authority]\n"Fake Source" = 2\n\n[sources.fake]\n'))
 
     assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_source_that_is_not_created_logs_no_authority_warning(tmp_path, fake_module, caplog):
+    def create(settings, config):
+        raise SourceSkipped("no credentials")
+
+    fake_module(create)
+
+    load_sources(a_config(tmp_path, '[authority]\n"Hacker News" = 1\n\n[sources.fake]\n'))
+
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]

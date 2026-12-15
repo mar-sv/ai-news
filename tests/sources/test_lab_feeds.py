@@ -1,9 +1,11 @@
 """Parse seam for the lab RSS Sources (OpenAI, DeepMind, Meta), against saved real feeds."""
 
+import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pytest
 
 from ai_news.config import load_config
 from ai_news.sources import deepmind, meta, openai
@@ -108,3 +110,40 @@ def test_lab_source_names_match_their_authority_keys_exactly():
     authority = CONFIG.pipeline.authority
 
     assert (authority[openai.NAME], authority[deepmind.NAME], authority[meta.NAME]) == (3, 3, 2)
+
+
+def rss(*items: str) -> Feed:
+    body = "".join(f"<item>{i}</item>" for i in items)
+    return Feed(xml=f'<?xml version="1.0"?><rss version="2.0"><channel>{body}</channel></rss>'.encode(), since=LONG_AGO)
+
+
+def test_a_feed_with_no_items_is_an_error_so_the_source_shows_as_failed():
+    atom = b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Post</title></entry></feed>'
+
+    with pytest.raises(ValueError, match="no <item>"):
+        openai.create({}, CONFIG).parse(Feed(xml=atom, since=LONG_AGO))
+
+
+def test_a_feed_whose_dates_cannot_be_read_is_an_error():
+    item = "<title>Post</title><link>https://openai.com/index/post</link><pubDate>2026-12-14T18:00:00Z</pubDate>"
+
+    with pytest.raises(ValueError, match="readable pubDate"):
+        openai.create({}, CONFIG).parse(rss(item, item))
+
+
+def test_an_html_error_page_instead_of_a_feed_raises():
+    page = b"<!DOCTYPE html><html><head><title>Just a moment...</title></head><body><p>Checking<br></body></html>"
+
+    with pytest.raises(ET.ParseError):
+        openai.create({}, CONFIG).parse(Feed(xml=page, since=LONG_AGO))
+
+
+def test_titles_are_unescaped_but_not_stripped_of_angle_brackets():
+    item = (
+        "<title>Using &lt;think&gt; tokens &amp; more</title><link>https://openai.com/index/think</link>"
+        "<pubDate>Mon, 14 Dec 2026 18:00:00 GMT</pubDate>"
+    )
+
+    [parsed] = openai.create({}, CONFIG).parse(rss(item))
+
+    assert parsed.title == "Using <think> tokens & more"
