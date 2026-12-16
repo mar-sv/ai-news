@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import logging
+import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 from ai_news.anthropic_llm import AnthropicLLM
+from ai_news.claude_cli_llm import ClaudeCliLLM
 from ai_news.clustering import format_clusters
 from ai_news.config import Config
 from ai_news.delivery import DeliveryError, Mailer, create_mailer, subject_for
@@ -137,7 +139,20 @@ def record(
 
 
 def create_llm(config: Config) -> LLM | None:
-    """Claude if ``ANTHROPIC_API_KEY`` is set, else None (Picks fall back to score order)."""
+    """Claude via the configured backend, or None (Picks fall back to score order).
+
+    ``claude-cli`` needs the Claude Code CLI on the PATH (or ``[llm] command``) and uses the
+    subscription; ``api`` needs ``ANTHROPIC_API_KEY``.
+    """
+    if config.llm_backend == "claude-cli":
+        if shutil.which(config.claude_command) is None:
+            log.warning("Claude Code CLI %r not found: Picks will be the top Stories by score", config.claude_command)
+            return None
+        return ClaudeCliLLM(
+            command=config.claude_command,
+            model=config.llm_model,
+            oauth_token=config.secret("CLAUDE_CODE_OAUTH_TOKEN"),
+        )
     api_key = config.secret("ANTHROPIC_API_KEY")
     if api_key is None:
         log.warning("ANTHROPIC_API_KEY is not set: Picks will be the top Stories by score")

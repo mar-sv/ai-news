@@ -7,6 +7,7 @@ import pytest
 from ai_news import app
 from ai_news.anthropic_llm import AnthropicLLM
 from ai_news.app import create_llm, run
+from ai_news.claude_cli_llm import ClaudeCliLLM
 from ai_news.config import load_config
 from ai_news.sources import SourceSkipped
 from tests.conftest import NOW, make_item
@@ -144,16 +145,49 @@ def test_a_missing_profile_file_fails_loudly(tmp_path):
         load_config(path, env_file=None)
 
 
-def test_the_llm_is_claude_only_when_an_api_key_is_set(tmp_path, monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    assert create_llm(load_config(REPO / "config.toml", env_file=None)) is None
-
+def llm_config(tmp_path, llm_toml, env_text=""):
+    path = tmp_path / "config.toml"
+    path.write_text(f"[llm]\n{llm_toml}", encoding="utf-8")
     env = tmp_path / ".env"
-    env.write_text("ANTHROPIC_API_KEY=sk-test\n", encoding="utf-8")
-    llm = create_llm(load_config(REPO / "config.toml", env_file=env))  # builds a client; makes no call
+    env.write_text(env_text, encoding="utf-8")
+    return load_config(path, env_file=env)
+
+
+def test_shipped_config_uses_the_subscription_via_claude_code():
+    config = load_config(REPO / "config.toml", env_file=None)
+
+    assert config.llm_backend == "claude-cli"
+
+
+def test_claude_cli_backend_builds_a_cli_llm_with_the_oauth_token(tmp_path, monkeypatch):
+    monkeypatch.setattr("ai_news.app.shutil.which", lambda cmd: f"/usr/bin/{cmd}")
+    config = llm_config(tmp_path, 'backend = "claude-cli"\ncommand = "claude"\n', "CLAUDE_CODE_OAUTH_TOKEN=tok\n")
+
+    llm = create_llm(config)
+
+    assert isinstance(llm, ClaudeCliLLM)
+    assert (llm.command, llm.model, llm.oauth_token) == ("claude", "claude-sonnet-5-5", "tok")
+
+
+def test_claude_cli_backend_without_the_cli_falls_back_to_score_order(tmp_path, monkeypatch):
+    monkeypatch.setattr("ai_news.app.shutil.which", lambda cmd: None)
+
+    assert create_llm(llm_config(tmp_path, 'backend = "claude-cli"\n')) is None
+
+
+def test_api_backend_is_claude_only_when_an_api_key_is_set(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert create_llm(llm_config(tmp_path, 'backend = "api"\n')) is None
+
+    llm = create_llm(llm_config(tmp_path, 'backend = "api"\n', "ANTHROPIC_API_KEY=sk-test\n"))  # makes no call
 
     assert isinstance(llm, AnthropicLLM)
     assert llm.model == "claude-sonnet-5-5"
+
+
+def test_unknown_llm_backend_is_a_config_error(tmp_path):
+    with pytest.raises(ValueError, match="backend"):
+        llm_config(tmp_path, 'backend = "gpt"\n')
 
 
 def test_run_uses_the_given_llm(tmp_path):

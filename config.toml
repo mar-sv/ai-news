@@ -43,9 +43,15 @@ count = 7
 # Paper Picks, in their own Papers section; never also a Pick.
 papers = 2
 
-# The one Claude call that chooses Picks. The key comes from ANTHROPIC_API_KEY; without
-# it, Picks are the top Stories by score. The Profile file is passed to Claude verbatim.
+# The one Claude call that chooses Picks. The Profile file is passed to Claude verbatim.
+# backend = "claude-cli": headless Claude Code on your Claude subscription (no API billing).
+#   Needs the `claude` CLI (set `command` to its full path for cron) and, on a server,
+#   CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` in env / .env.
+# backend = "api": the Anthropic API, billed per token; needs ANTHROPIC_API_KEY.
+# If the backend is unavailable or the call fails, Picks are the top Stories by score.
 [llm]
+backend = "claude-cli"
+command = "claude"
 model = "claude-sonnet-5-5"
 profile = "profile.md"
 
