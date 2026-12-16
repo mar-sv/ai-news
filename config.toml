@@ -1,0 +1,102 @@
+# AI News Digest configuration. Secrets do NOT go here: see .env.example.
+# Relative paths are resolved against this file's directory.
+
+# Items older than this are dropped.
+window_hours = 36
+
+# Cosine similarity at or above which an Item joins a Story (bge runs high: tune with
+# --debug-clusters). Also used to match Seen Stories.
+similarity_threshold = 0.85
+
+# Stories sent in a Digest within this many days are not sent again.
+novelty_days = 14
+
+# Hacker News and GitHub trending Items must match one of these, as a whole
+# word, case-insensitive; a plural "s"/"es" also matches.
+ai_keywords = [
+  "AI", "A.I.", "AGI", "artificial intelligence", "machine learning", "deep learning",
+  "LLM", "GPT", "ChatGPT", "OpenAI", "Claude", "Anthropic", "Gemini", "DeepMind",
+  "DeepSeek", "Llama", "Mistral", "Qwen", "Grok", "Copilot", "Hugging Face", "HuggingFace",
+  "transformer", "diffusion", "neural", "embedding", "inference", "fine-tuning",
+  "fine-tune", "RAG", "MCP", "agentic", "AI agent", "open-weight", "open-weights",
+  "language model", "reasoning model", "prompt", "vibe coding", "Codex",
+]
+
+# How much a Source's word counts on its own. Keys are Source display names.
+[authority]
+"OpenAI" = 3
+"Anthropic" = 3
+"DeepMind" = 3
+"GitHub trending" = 3
+"Meta" = 2
+"HF Daily Papers" = 1.5
+"Hacker News" = 1
+"Reddit" = 1
+
+[candidates]
+count = 30
+# Plus the top paper Stories by upvotes not already among the top `count`.
+papers = 10
+
+[picks]
+count = 7
+# Paper Picks, in their own Papers section; never also a Pick.
+papers = 2
+
+# The one Claude call that chooses Picks. The key comes from ANTHROPIC_API_KEY; without
+# it, Picks are the top Stories by score. The Profile file is passed to Claude verbatim.
+[llm]
+model = "claude-sonnet-5-5"
+profile = "profile.md"
+
+# The Digest goes to this one address. Sender and SMTP settings come from env / .env.
+[email]
+recipient = ""
+
+[paths]
+output_dir = "out"
+database = "data/ai-news.db"
+# One JSON record per run (Stories, scores, Candidates, LLM call); kept 30 days.
+runs_dir = "runs"
+# The embedding model's download cache; defaults to a "models" folder beside the database.
+# model_cache = "data/models"
+
+# One table per Source; the key is the module name under ai_news/sources/.
+[sources.hackernews]
+enabled = true
+min_points = 50
+
+# No feed: diffs sitemap /news/ and /research/ URLs against known URLs in the database.
+# More new URLs than max_new_pages in one run (e.g. a site restructure) are recorded unfetched;
+# the footer lists the flood under Partial Sources (or Skipped Sources if no stored posts remain).
+[sources.anthropic]
+enabled = true
+max_new_pages = 50
+# A new post page still failing this many days after its first failure is given up (listed in the footer).
+give_up_after_days = 3
+
+[sources.openai]
+enabled = true
+
+[sources.deepmind]
+enabled = true
+
+[sources.meta]
+enabled = true
+
+[sources.github_trending]
+enabled = true
+
+# Papers come from here, not raw arXiv (docs/adr/0002). Newest first; ~40-50 papers a day.
+[sources.hf_daily_papers]
+enabled = true
+limit = 100
+
+# App-only OAuth; needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in env / .env, otherwise
+# skipped and noted in the footer. No keyword filter. All subreddits are one Source.
+[sources.reddit]
+enabled = true
+subreddits = ["LocalLLaMA", "MachineLearning", "singularity", "OpenAI", "ClaudeAI"]
+posts_per_subreddit = 25
+# Reddit wants "<platform>:<app id>:<version> (by /u/<your username>)".
+user_agent = "python:ai-news-digest:0.1 (by /u/YOUR_REDDIT_USERNAME)"
