@@ -21,6 +21,7 @@ from ai_news.pipeline import PipelineSettings
 DEFAULT_CONFIG = Path("config.toml")
 DEFAULT_ENV_FILE = Path(".env")
 DEFAULT_PROFILE = "profile.md"
+LLM_BACKENDS = ("claude-cli", "api")
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,8 @@ class Config:
     runs_dir: Path = Path("runs")  # [paths] runs_dir: one JSON run record per run
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
     llm_model: str = DEFAULT_MODEL
+    llm_backend: str = "claude-cli"  # [llm] backend: "claude-cli" (subscription) or "api" (API key)
+    claude_command: str = "claude"  # [llm] command: path to the Claude Code CLI
     model_cache: Path = Path("data/models")  # where fastembed keeps its model; set by load_config
 
     @property
@@ -52,6 +55,9 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         raw = tomllib.load(f)
     base = path.parent
     llm = raw.get("llm", {})
+    backend = str(llm.get("backend", "claude-cli"))
+    if backend not in LLM_BACKENDS:
+        raise ValueError(f"[llm] backend must be one of {', '.join(LLM_BACKENDS)}, not {backend!r}")
     candidates, picks = raw.get("candidates", {}), raw.get("picks", {})
 
     pipeline = PipelineSettings(
@@ -78,6 +84,8 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
         sources=raw.get("sources", {}),
         secrets=_secrets(env_file),
         llm_model=str(llm.get("model", DEFAULT_MODEL)),
+        llm_backend=backend,
+        claude_command=str(llm.get("command", "claude")),
         model_cache=base / paths["model_cache"] if "model_cache" in paths else database.parent / "models",
     )
 

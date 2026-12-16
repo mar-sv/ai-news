@@ -40,20 +40,27 @@ uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.
 - Hugging Face Daily Papers needs no credentials (`[sources.hf_daily_papers]`). Its Items are
   papers; the top 10 paper Stories by upvotes join the Candidates (`[candidates] papers`) and
   Claude picks up to 2 Paper Picks (`[picks] papers`).
-- Without `ANTHROPIC_API_KEY`, or if the Claude call fails, Picks are the top Stories by score
-  and the footer says so. Without Reddit credentials, Reddit is skipped and the footer says so.
+- Claude is called through Claude Code in headless mode on your Claude subscription
+  (`[llm] backend = "claude-cli"`, the default; no API billing). Locally, a logged-in `claude`
+  CLI is enough. Set `backend = "api"` to use `ANTHROPIC_API_KEY` instead. If the backend is
+  unavailable or the call fails, Picks are the top Stories by score and the footer says so. Without Reddit credentials, Reddit is skipped and the footer says so.
 - Add `-v` for debug logging.
 
 ## Server deploy (Linux)
 
 1. Copy the project to the server, e.g. `/opt/ai-news` (git clone or `rsync`; leave out `.venv`,
    `.env`, `data/`, `out/`, `runs/`, `logs/`).
-2. Install uv, then in the project directory:
+2. Install uv and Claude Code (`curl -fsSL https://claude.ai/install.sh | bash`), then in the
+   project directory:
 
    ```sh
    uv sync --frozen
    cp .env.example .env && chmod 600 .env
+   claude setup-token            # log in with your subscription; prints a long-lived token
    ```
+
+   Put the token in `.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`, and set `[llm] command` in
+   `config.toml` to the CLI's full path (`which claude`), since cron's `PATH` is minimal.
 
 3. Fill in `.env` (see [Secrets](#secrets)), and in `config.toml`:
    - set `[email] recipient` to your address (sending fails without it);
@@ -99,7 +106,8 @@ Read from the environment, falling back to `.env` (environment wins). `.env.exam
 
 | Variable | Needed for |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Claude choosing the Picks (optional: falls back to score order) |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Claude choosing the Picks with `backend = "claude-cli"` on a server (from `claude setup-token`; not needed where `claude` is already logged in) |
+| `ANTHROPIC_API_KEY` | Only with `backend = "api"`. Never passed to the CLI backend, so it can't switch billing to the API |
 | `SMTP_HOST`, `SMTP_PORT` | Sending. Gmail: `smtp.gmail.com`, `465` (465 = implicit TLS, any other port = STARTTLS) |
 | `SMTP_USER` | Sending; also the sender address |
 | `SMTP_PASSWORD` | Sending; for Gmail an app password (below) |
