@@ -46,8 +46,11 @@ class HackerNews:
         return response.json()
 
     def parse(self, raw: Any) -> list[Item]:
+        hits = raw.get("hits") if isinstance(raw, dict) else None
+        if not isinstance(hits, list):
+            raise ValueError("Algolia reply has no 'hits' list; has the API changed?")
         items = []
-        for hit in raw.get("hits", []):
+        for hit in hits:
             title = hit.get("title")
             points = hit.get("points") or 0
             if not title or points < self.min_points:
