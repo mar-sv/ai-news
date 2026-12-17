@@ -7,7 +7,8 @@ A personal daily email of the most important AI news. See `GLOSSARY.md`, `docs/a
 Run once a day (cron at 06:00), it:
 
 1. fetches the last 36 hours of Items from Hacker News, Reddit, the OpenAI, Anthropic,
-   DeepMind and Meta blogs, Hugging Face Daily Papers and GitHub trending;
+   DeepMind and Meta blogs, Hugging Face Daily Papers, GitHub trending, Claude Code releases,
+   Simon Willison, Latent Space, and the Cursor and GitHub Copilot changelogs;
 2. groups Items about the same event into Stories (local CPU embeddings, no PyTorch);
 3. scores Stories by Distinct Sources, Authority and freshness;
 4. drops Seen Stories already sent in the last 14 days;
