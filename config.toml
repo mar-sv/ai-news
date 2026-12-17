@@ -29,6 +29,9 @@ ai_keywords = [
 "DeepMind" = 3
 "GitHub trending" = 3
 "Meta" = 2
+"Cursor changelog" = 2
+"GitHub Copilot changelog" = 2
+"Latent Space" = 2
 "HF Daily Papers" = 1.5
 "Hacker News" = 1
 "Reddit" = 1
@@ -88,6 +91,15 @@ enabled = true
 enabled = true
 
 [sources.meta]
+enabled = true
+
+[sources.latent_space]
+enabled = true
+
+[sources.cursor]
+enabled = true
+
+[sources.github_copilot]
 enabled = true
 
 [sources.github_trending]
