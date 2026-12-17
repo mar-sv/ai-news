@@ -46,6 +46,7 @@ def test_shipped_config_loads_every_source_without_fetching(monkeypatch):
         "DeepMind",
         "Meta",
         "GitHub trending",
+        "Claude Code releases",
         "Simon Willison",
         "HF Daily Papers",
     ]

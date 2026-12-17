@@ -1,4 +1,4 @@
-"""Parse seam for the Atom Sources (Simon Willison), against saved real feeds."""
+"""Parse seam for the Atom Sources (Simon Willison, Claude Code releases), against saved real feeds."""
 
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from ai_news.config import load_config
-from ai_news.sources import simon_willison
+from ai_news.sources import claude_code, simon_willison
 from ai_news.sources._atom import AtomSource
 from ai_news.sources._rss import Feed
 
@@ -57,8 +57,58 @@ def test_simon_willison_name_matches_its_authority_key():
     assert CONFIG.pipeline.authority[simon_willison.NAME] == 1.5
 
 
-# Hand-made minimal Atom documents: the GitHub release feed fixture (only <updated>) comes
-# with the Claude Code Source.
+def test_a_claude_code_release_is_retitled_and_summarised_by_its_bullets():
+    items = claude_code.create({}, CONFIG).parse(feed("claude_code_releases_atom.xml"))
+
+    item = by_title(items, "Claude Code v2.1.349")
+    assert item.source == "Claude Code releases"
+    assert item.url == "https://github.com/anthropics/claude-code/releases/tag/v2.1.349"
+    assert item.published == datetime(2026, 12, 16, 18, 15, 7, tzinfo=UTC)
+    assert item.summary is not None
+    assert item.summary.startswith(
+        "Added subscribing to events from MCP servers (opt-in beta on Pro, Max and Ultra). See "
+        "https://code.claude.com/docs/en/mcp , and share feedback at https://github.com/anthropics/claude-code/issues; "
+        "Added Claude Platform, a built-in plugin that searches the Claude API docs as you build, on Pro, Max and "
+        "Ultra in interactive terminal sessions; turn it off in /plugin; "
+        "Added a sign-in prompt"
+    )
+    assert item.summary.endswith(
+        "; [Claude Code on the web] Fixed Claude missing the end of a failed command's output when the command "
+        "printed more than 30 KB"
+    )
+    assert "<" not in item.summary and "What's changed" not in item.summary
+
+
+def test_claude_code_releases_with_fewer_than_three_bullets_are_dropped():
+    items = claude_code.create({}, CONFIG).parse(feed("claude_code_releases_atom.xml"))
+
+    # v2.1.351 and v2.1.350 are only "Bug fixes and reliability improvements".
+    assert [i.title for i in items] == ["Claude Code v2.1.349", "Claude Code v2.1.348", "Claude Code v2.1.347"]
+
+
+def test_claude_code_releases_are_cut_to_the_window():
+    since = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)
+
+    items = claude_code.create({}, CONFIG).parse(feed("claude_code_releases_atom.xml", since=since))
+
+    assert [i.title for i in items] == ["Claude Code v2.1.349", "Claude Code v2.1.348"]
+
+
+def test_claude_code_name_matches_its_authority_key():
+    assert CONFIG.pipeline.authority[claude_code.NAME] == 3
+
+
+def test_a_release_feed_with_no_bullet_lists_is_an_error():
+    entry = (
+        "<title>v9.9.9</title><link href='https://example.com/v9.9.9'/><updated>2026-12-16T10:00:00Z</updated>"
+        "<content type='html'>&lt;p&gt;Notes moved to a paragraph&lt;/p&gt;</content>"
+    )
+
+    with pytest.raises(ValueError, match="list items"):
+        claude_code.create({}, CONFIG).parse(atom(entry, entry))
+
+
+# Hand-made minimal Atom documents for cases the real feeds don't show.
 def atom(*entries: str) -> Feed:
     body = "".join(f"<entry>{e}</entry>" for e in entries)
     return Feed(xml=f'<feed xmlns="http://www.w3.org/2005/Atom">{body}</feed>'.encode(), since=LONG_AGO)
@@ -79,6 +129,17 @@ def test_an_entry_without_published_is_dated_by_updated():
 
     assert item.published == datetime(2026, 12, 16, 20, 15, tzinfo=timezone(timedelta(hours=2)))
     assert item.url == "https://example.com/releases/v2.1.349"
+
+
+def test_an_entry_whose_published_cannot_be_read_is_dated_by_updated():
+    entry = (
+        "<title>A</title><link href='https://example.com/a'/>"
+        "<published>Mon, 14 Dec 2026 18:00:00 GMT</published><updated>2026-12-16T10:00:00Z</updated>"
+    )
+
+    [item] = reader().parse(atom(entry))
+
+    assert item.published == datetime(2026, 12, 16, 10, 0, tzinfo=UTC)
 
 
 def test_alternate_link_is_preferred_over_others_and_a_link_without_rel_counts_as_alternate():

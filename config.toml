@@ -28,6 +28,7 @@ ai_keywords = [
 "Anthropic" = 3
 "DeepMind" = 3
 "GitHub trending" = 3
+"Claude Code releases" = 3
 "Meta" = 2
 "HF Daily Papers" = 1.5
 "Simon Willison" = 1.5
@@ -92,6 +93,10 @@ enabled = true
 enabled = true
 
 [sources.github_trending]
+enabled = true
+
+# GitHub release Atom feed, one Item per release. No keyword filter.
+[sources.claude_code]
 enabled = true
 
 # Atom "everything" feed: posts, links, quotes and notes. No keyword filter.

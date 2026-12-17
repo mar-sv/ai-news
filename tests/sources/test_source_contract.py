@@ -33,6 +33,7 @@ DRIFT: dict[str, Callable[[Any], object]] = {
     "deepmind": lambda s: s.parse(ATOM),
     "meta": lambda s: s.parse(ATOM),
     "simon_willison": lambda s: s.parse(RSS),
+    "claude_code": lambda s: s.parse(RSS),
     "github_trending": lambda s: s.parse(TrendingPage(html="<html><body><main/></body></html>", fetched_at=NOW)),
     "hf_daily_papers": lambda s: s.parse({"error": "moved"}),
     "anthropic": lambda s: anthropic.post_urls("<html><body/></html>"),

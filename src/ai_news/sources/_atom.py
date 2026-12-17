@@ -1,14 +1,15 @@
 """Shared Atom Source: one feed URL, Items from ``<entry>`` title, alternate link, date, summary.
 
-Not a Source module itself (no ``NAME``/``create``); ``simon_willison`` wraps it with its feed
-URL. Kept apart from the RSS reader on purpose: neither guesses at the other's format, so a
-feed that switches format fails loudly. Fetching (User-Agent, timeout, window) is the RSS
-reader's.
+Not a Source module itself (no ``NAME``/``create``): ``simon_willison`` wraps ``AtomSource`` with
+its feed URL, and ``claude_code`` builds its own Items from ``entries`` (release-note bullets).
+Kept apart from the RSS reader on purpose: neither guesses at the other's format, so a feed that
+switches format fails loudly. Fetching (User-Agent, timeout, window) is the RSS reader's.
 """
 
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from ai_news.models import Item
@@ -29,37 +30,46 @@ class AtomSource:
         return fetch_feed(self.url, now, window_hours=self.window_hours, timeout=self.timeout)
 
     def parse(self, raw: Feed) -> list[Item]:
-        """Items published since ``raw.since``.
+        """Items published since ``raw.since``, summary as plain text; raises as ``entries`` does."""
+        return [
+            Item(source=self.name, title=e.title, url=e.url, published=e.published, summary=plain_text(e.markup))
+            for e in entries(raw, self.name)
+        ]
 
-        Dated by ``published``, else ``updated``; summary from ``summary``, else ``content``, as
-        plain text. A document that is not XML raises ``ParseError``; one with no Atom ``<entry>``
-        (e.g. the feed moved to RSS) or no readable date raises ``ValueError``, so a changed format
-        shows up as a failed Source rather than a quiet one.
-        """
-        entries = list(ET.fromstring(raw.xml).iter(f"{_ATOM}entry"))
-        if not entries:
-            raise ValueError(f"{self.name}: feed has no <entry> elements")
-        dated = [(entry, _date(_text(entry, "published") or _text(entry, "updated"))) for entry in entries]
-        if all(published is None for _, published in dated):
-            raise ValueError(f"{self.name}: no <entry> has a readable published or updated date")
-        items = []
-        for entry, published in dated:
-            if published is None or published < raw.since:
-                continue
-            title = unescaped(_text(entry, "title"))
-            link = _alternate_link(entry)
-            if not title or not link:
-                continue
-            items.append(
-                Item(
-                    source=self.name,
-                    title=title,
-                    url=link,
-                    published=published,
-                    summary=plain_text(_text(entry, "summary") or _text(entry, "content")),
-                )
-            )
-        return items
+
+@dataclass(frozen=True)
+class Entry:
+    """An Atom ``<entry>`` inside the window, its summary still markup."""
+
+    title: str
+    url: str
+    published: datetime
+    markup: str | None
+
+
+def entries(raw: Feed, name: str) -> list[Entry]:
+    """Entries published since ``raw.since`` that have a title and a link.
+
+    Dated by ``published``, else ``updated``; ``markup`` from ``summary``, else ``content`` (as
+    served: escaped HTML is decoded by the XML parser). A document that is not XML raises
+    ``ParseError``; one with no Atom ``<entry>`` (e.g. the feed moved to RSS) or no readable date
+    raises ``ValueError``, so a changed format shows up as a failed Source rather than a quiet one.
+    """
+    elements = list(ET.fromstring(raw.xml).iter(f"{_ATOM}entry"))
+    if not elements:
+        raise ValueError(f"{name}: feed has no <entry> elements")
+    dated = [(e, _date(_text(e, "published")) or _date(_text(e, "updated"))) for e in elements]
+    if all(published is None for _, published in dated):
+        raise ValueError(f"{name}: no <entry> has a readable published or updated date")
+    found = []
+    for element, published in dated:
+        if published is None or published < raw.since:
+            continue
+        title = unescaped(_text(element, "title"))
+        link = _alternate_link(element)
+        if title and link:
+            found.append(Entry(title, link, published, _text(element, "summary") or _text(element, "content")))
+    return found
 
 
 def _text(entry: ET.Element, tag: str) -> str | None:
