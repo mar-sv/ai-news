@@ -33,6 +33,7 @@ ai_keywords = [
 "GitHub Copilot changelog" = 2
 "Latent Space" = 2
 "HF Daily Papers" = 1.5
+"Simon Willison" = 1.5
 "Hacker News" = 1
 "Reddit" = 1
 
@@ -103,6 +104,10 @@ enabled = true
 enabled = true
 
 [sources.github_trending]
+enabled = true
+
+# Atom "everything" feed: posts, links, quotes and notes. No keyword filter.
+[sources.simon_willison]
 enabled = true
 
 # Papers come from here, not raw arXiv (docs/adr/0002). Newest first; ~40-50 papers a day.

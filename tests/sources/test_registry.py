@@ -49,6 +49,7 @@ def test_shipped_config_loads_every_source_without_fetching(monkeypatch):
         "Cursor changelog",
         "GitHub Copilot changelog",
         "GitHub trending",
+        "Simon Willison",
         "HF Daily Papers",
     ]
     assert loaded.failed == []
