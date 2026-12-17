@@ -22,6 +22,7 @@ from tests.conftest import NOW
 REPO = Path(__file__).parent.parent.parent
 
 ATOM = Feed(xml=b"<feed xmlns='http://www.w3.org/2005/Atom'><entry/></feed>", since=NOW)
+RSS = Feed(xml=b"<rss version='2.0'><channel><item><title>Post</title></item></channel></rss>", since=NOW)
 
 # Source module key -> how to feed it a document whose format has changed.
 # Most Sources check structure in ``parse``; Anthropic checks it on the sitemap in ``fetch``.
@@ -31,6 +32,11 @@ DRIFT: dict[str, Callable[[Any], object]] = {
     "openai": lambda s: s.parse(ATOM),
     "deepmind": lambda s: s.parse(ATOM),
     "meta": lambda s: s.parse(ATOM),
+    "latent_space": lambda s: s.parse(ATOM),
+    "cursor": lambda s: s.parse(ATOM),
+    "github_copilot": lambda s: s.parse(ATOM),
+    "simon_willison": lambda s: s.parse(RSS),
+    "claude_code": lambda s: s.parse(RSS),
     "github_trending": lambda s: s.parse(TrendingPage(html="<html><body><main/></body></html>", fetched_at=NOW)),
     "hf_daily_papers": lambda s: s.parse({"error": "moved"}),
     "anthropic": lambda s: anthropic.post_urls("<html><body/></html>"),

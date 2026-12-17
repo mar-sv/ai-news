@@ -7,7 +7,8 @@ A personal daily email of the most important AI news. See `GLOSSARY.md`, `docs/a
 Run once a day (cron at 06:00), it:
 
 1. fetches the last 36 hours of Items from Hacker News, Reddit, the OpenAI, Anthropic,
-   DeepMind and Meta blogs, Hugging Face Daily Papers and GitHub trending;
+   DeepMind and Meta blogs, Hugging Face Daily Papers, GitHub trending, Claude Code releases,
+   Simon Willison, Latent Space, and the Cursor and GitHub Copilot changelogs;
 2. groups Items about the same event into Stories (local CPU embeddings, no PyTorch);
 3. scores Stories by Distinct Sources, Authority and freshness;
 4. drops Seen Stories already sent in the last 14 days;
@@ -167,3 +168,9 @@ Add `src/ai_news/sources/<key>.py` exposing `create(settings, config) -> Source`
 `ai_news.sources.Source`: `fetch(now)` does the HTTP, `parse(raw) -> list[Item]` is pure),
 then a `[sources.<key>]` table in `config.toml`. Test `parse` against a saved real
 response in `tests/fixtures/`.
+
+For a plain feed, wrap a shared reader with the feed URL instead of writing a parser: the RSS
+reader (`_rss.RssSource`, e.g. `openai.py`) or the Atom reader (`_atom.AtomSource`, e.g.
+`simon_willison.py`). They are kept apart on purpose: each raises on the other's format, so a
+feed that switches format shows as a failed Source. Add the module's display name to
+`[authority]` and a format-change case to `tests/sources/test_source_contract.py`.

@@ -5,7 +5,7 @@ A personal daily email that surfaces the most important AI news of the last day 
 ## Language
 
 **Source**:
-One platform news comes from (Hacker News, Reddit, Hugging Face Daily Papers, a lab blog, GitHub trending). All subreddits together are one Source.
+One platform news comes from (Hacker News, Reddit, Hugging Face Daily Papers, a lab blog, GitHub trending, a vendor changelog, a personal blog). All subreddits together are one Source.
 _Avoid_: feed, site, channel
 
 **Item**:
