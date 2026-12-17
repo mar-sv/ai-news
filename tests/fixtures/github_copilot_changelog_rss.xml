@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/">
+<channel>
+<title>GitHub Changelog</title>
+<atom:link href="https://blog.github.com/changelog/feed/" rel="self" type="application/rss+xml" />
+<link>https://blog.github.com/changelog/</link>
+<description>Updates, ideas, and inspiration from GitHub to help developers build and design software.</description>
+<lastBuildDate>Thu, 17 Dec 2026 01:09:56 +0000</lastBuildDate>
+<language>en-US</language>
+<sy:updatePeriod>hourly</sy:updatePeriod>
+<sy:updateFrequency>1</sy:updateFrequency>
+<item>
+<title>GitHub Copilot is now generally available in Xcode</title>
+<link>https://blog.github.com/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga/</link>
+<pubDate>Thu, 17 Dec 2026 01:09:56 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Release]]></category>
+<category domain="changelog-label"><![CDATA[Copilot]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga</guid>
+<description><![CDATA[<p>With Xcode 27.3, you can use GitHub Copilot directly in Xcode's built-in coding assistant without installing a beta version of Xcode. This integration brings Copilot's agentic coding capabilities int…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-github-copilot-in-xcode-now-in-stable-ga/">GitHub Copilot is now generally available in Xcode</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>GitHub CLI: Expiring tokens by default for new sign-ins</title>
+<link>https://blog.github.com/changelog/2026-12-16-github-cli-expiring-tokens-by-default-for-new-logins-ga/</link>
+<pubDate>Wed, 16 Dec 2026 21:58:26 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<category domain="changelog-label"><![CDATA[Client Apps]]></category>
+<category domain="changelog-label"><![CDATA[Account Management]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-github-cli-expiring-tokens-by-default-for-new-logins-ga</guid>
+<description><![CDATA[<p>Starting with GitHub CLI 2.108, when you sign in with gh auth login through the OAuth device flow in your browser, GitHub CLI will request short-lived OAuth access tokens by default. Since October, y…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-github-cli-expiring-tokens-by-default-for-new-logins-ga/">GitHub CLI: Expiring tokens by default for new sign-ins</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>Enterprise teams now support up to 15,000 members</title>
+<link>https://blog.github.com/changelog/2026-12-16-enterprise-teams-now-support-up-to-15000-members/</link>
+<pubDate>Wed, 16 Dec 2026 21:24:56 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Enterprise Management Tools]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-enterprise-teams-now-support-up-to-15000-members</guid>
+<description><![CDATA[<p>You can now manage access and assign GitHub Copilot seats to larger groups without splitting them across multiple enterprise teams. On GitHub Enterprise Cloud, the default limit has tripled from 5,00…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-enterprise-teams-now-support-up-to-15000-members/">Enterprise teams now support up to 15,000 members</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>Assign code scanning alerts to agentic autofix via REST API</title>
+<link>https://blog.github.com/changelog/2026-12-16-assign-code-scanning-alerts-to-agentic-autofix-with-github-rest-api/</link>
+<pubDate>Wed, 16 Dec 2026 19:42:21 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-assign-code-scanning-alerts-to-agentic-autofix-with-github-rest-api</guid>
+<description><![CDATA[<p>You can now use the GitHub REST API to assign up to 25 GitHub code scanning alerts from the same repository to a single agentic autofix session. This lets you automate the same workflow as selecting…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-assign-code-scanning-alerts-to-agentic-autofix-with-github-rest-api/">Assign code scanning alerts to agentic autofix via REST API</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>MCP Apps in the GitHub Copilot app</title>
+<link>https://blog.github.com/changelog/2026-12-16-mcp-apps-in-ghcp-app-public-preview/</link>
+<pubDate>Wed, 16 Dec 2026 16:50:08 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Release]]></category>
+<category domain="changelog-label"><![CDATA[Copilot]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-mcp-apps-in-ghcp-app-public-preview</guid>
+<description><![CDATA[<p>You can now use interactive Model Context Protocol (MCP) Apps in the GitHub Copilot app in public preview.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-mcp-apps-in-ghcp-app-public-preview/">MCP Apps in the GitHub Copilot app</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>New IP ranges for GitHub Enterprise Importer</title>
+<link>https://blog.github.com/changelog/2026-12-16-adding-new-github-enterprise-importer-gei-ip-ranges-to-support-gc-cus-02-traffic/</link>
+<pubDate>Wed, 16 Dec 2026 16:11:41 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Enterprise Management Tools]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-adding-new-github-enterprise-importer-gei-ip-ranges-to-support-gc-cus-02-traffic</guid>
+<description><![CDATA[<p>If you've configured an allowlist for migrations to GitHub Enterprise Cloud, you'll need to add six new outbound IP ranges as part of an infrastructure transition:</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-adding-new-github-enterprise-importer-gei-ip-ranges-to-support-gc-cus-02-traffic/">New IP ranges for GitHub Enterprise Importer</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>Download GitHub Enterprise Server licenses with the REST API</title>
+<link>https://blog.github.com/changelog/2026-12-16-ghes-metered-license-apis-ga/</link>
+<pubDate>Wed, 16 Dec 2026 14:49:35 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Release]]></category>
+<category domain="changelog-label"><![CDATA[Enterprise]]></category>
+<category domain="changelog-label"><![CDATA[Enterprise Management Tools]]></category>
+<category domain="changelog-label"><![CDATA[Account Management]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-ghes-metered-license-apis-ga</guid>
+<description><![CDATA[<p>GitHub Enterprise owners can now download the latest metered GitHub Enterprise Server license through the REST API. This lets you automate license retrieval without visiting the website or supplying…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-ghes-metered-license-apis-ga/">Download GitHub Enterprise Server licenses with the REST API</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>Weekly scheduled AI scans for repositories</title>
+<link>https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/</link>
+<pubDate>Wed, 16 Dec 2026 11:50:25 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Release]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview</guid>
+<description><![CDATA[<p>You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/">Weekly scheduled AI scans for repositories</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>Secret scanning adds detectors for Datadog and Siemens</title>
+<link>https://blog.github.com/changelog/2026-12-15-new-secret-scanning-alerts-for-datadog-and-siemens-ga/</link>
+<pubDate>Wed, 16 Dec 2026 02:20:04 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-15-new-secret-scanning-alerts-for-datadog-and-siemens-ga</guid>
+<description><![CDATA[<p>Secret scanning now alerts you when it detects Datadog v2 application keys or Siemens code tokens in your repositories.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-15-new-secret-scanning-alerts-for-datadog-and-siemens-ga/">Secret scanning adds detectors for Datadog and Siemens</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+<item>
+<title>On-demand secret scanning expands to VS Code Chat</title>
+<link>https://blog.github.com/changelog/2026-12-15-on-demand-secret-scanning-expands-to-vs-code-chat/</link>
+<pubDate>Wed, 16 Dec 2026 02:12:13 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Release]]></category>
+<category domain="changelog-label"><![CDATA[Copilot]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-15-on-demand-secret-scanning-expands-to-vs-code-chat</guid>
+<description><![CDATA[<p>On-demand secret scanning now extends to VS Code Chat’s Copilot harness sessions, alongside existing support in Copilot CLI, the Copilot app, and supported Copilot SDK integrations. It remains opt-in…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-15-on-demand-secret-scanning-expands-to-vs-code-chat/">On-demand secret scanning expands to VS Code Chat</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+</item>
+</channel>
+</rss>
