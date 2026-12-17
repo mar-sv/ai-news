@@ -1,7 +1,7 @@
 """Shared RSS 2.0 Source: one feed URL, Items from ``<item>`` title, link, pubDate, description.
 
-Not a Source module itself (no ``NAME``/``create``); ``openai``, ``deepmind`` and ``meta``
-each wrap it with their own feed URL.
+Not a Source module itself (no ``NAME``/``create``); ``openai``, ``deepmind``, ``meta``,
+``latent_space``, ``cursor`` and ``github_copilot`` each wrap it with their own feed URL.
 """
 
 from __future__ import annotations
