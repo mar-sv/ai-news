@@ -94,6 +94,23 @@ def test_claude_code_releases_are_cut_to_the_window():
     assert [i.title for i in items] == ["Claude Code v2.1.349", "Claude Code v2.1.348"]
 
 
+def test_a_window_holding_only_short_releases_is_empty_not_an_error():
+    # Only v2.1.351 (23:15Z) and v2.1.350 (19:45Z), each one bullet; v2.1.349 is at 18:15Z.
+    since = datetime(2026, 12, 16, 19, 0, tzinfo=UTC)
+
+    items = claude_code.create({}, CONFIG).parse(feed("claude_code_releases_atom.xml", since=since))
+
+    assert items == []
+
+
+def test_an_empty_release_window_is_empty_not_an_error():
+    since = datetime(2026, 12, 17, 0, 0, tzinfo=UTC)
+
+    items = claude_code.create({}, CONFIG).parse(feed("claude_code_releases_atom.xml", since=since))
+
+    assert items == []
+
+
 def test_claude_code_name_matches_its_authority_key():
     assert CONFIG.pipeline.authority[claude_code.NAME] == 3
 
