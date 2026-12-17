@@ -30,6 +30,13 @@ class Feed:
     since: datetime
 
 
+def fetch_feed(url: str, now: datetime, window_hours: float, timeout: float) -> Feed:
+    """GET a feed (RSS or Atom) with the reader's User-Agent; the cutoff is ``now`` minus the window."""
+    response = httpx.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True)
+    response.raise_for_status()
+    return Feed(xml=response.content, since=now - timedelta(hours=window_hours))
+
+
 class RssSource:
     def __init__(self, name: str, url: str, window_hours: float = 36, timeout: float = 30) -> None:
         self.name = name
@@ -38,9 +45,7 @@ class RssSource:
         self.timeout = timeout
 
     def fetch(self, now: datetime) -> Feed:
-        response = httpx.get(self.url, headers={"User-Agent": USER_AGENT}, timeout=self.timeout, follow_redirects=True)
-        response.raise_for_status()
-        return Feed(xml=response.content, since=now - timedelta(hours=self.window_hours))
+        return fetch_feed(self.url, now, window_hours=self.window_hours, timeout=self.timeout)
 
     def parse(self, raw: Feed) -> list[Item]:
         """Items published since ``raw.since``.

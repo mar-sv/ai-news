@@ -167,3 +167,9 @@ Add `src/ai_news/sources/<key>.py` exposing `create(settings, config) -> Source`
 `ai_news.sources.Source`: `fetch(now)` does the HTTP, `parse(raw) -> list[Item]` is pure),
 then a `[sources.<key>]` table in `config.toml`. Test `parse` against a saved real
 response in `tests/fixtures/`.
+
+For a plain feed, wrap a shared reader with the feed URL instead of writing a parser: the RSS
+reader (`_rss.RssSource`, e.g. `openai.py`) or the Atom reader (`_atom.AtomSource`, e.g.
+`simon_willison.py`). They are kept apart on purpose: each raises on the other's format, so a
+feed that switches format shows as a failed Source. Add the module's display name to
+`[authority]` and a format-change case to `tests/sources/test_source_contract.py`.
