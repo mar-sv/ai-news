@@ -44,13 +44,39 @@ class Story:
         return list(dict.fromkeys(i.canonical_url for i in self.items))
 
 
+def combine(stories: list[Story]) -> Story:
+    """One Story from several about the same event; the inputs are left as they were.
+
+    The first Story leads: its seed is the new seed. The result has no score, vector or
+    similarities: ranking and novelty use the originals.
+    """
+    items = [i for s in stories for i in s.items]
+    return Story(
+        items=items,
+        id=stories[0].id,
+        distinct_sources=len({i.source for i in items}),
+        authority=max(s.authority for s in stories),
+        age_hours=min(s.age_hours for s in stories),
+    )
+
+
 @dataclass
 class Pick:
-    """A Story chosen for the Digest, with its headline and "why it matters" blurb."""
+    """A Story chosen for the Digest, with its headline and "why it matters" blurb.
+
+    When the LLM combined several Candidates, ``story`` holds all their Items and
+    ``combined`` keeps the Candidates themselves, the leading one first.
+    """
 
     story: Story
     headline: str
     blurb: str | None = None
+    combined: list[Story] = field(default_factory=list)
+
+    @property
+    def stories(self) -> list[Story]:
+        """The Candidates behind this Pick: usually just ``story``."""
+        return self.combined or [self.story]
 
 
 @dataclass

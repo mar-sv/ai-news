@@ -14,8 +14,9 @@ Run once a day (cron at 06:00), it:
    cap and the fallback; Claude never sees it);
 4. drops Seen Stories already sent in the last 14 days;
 5. shows Claude the remaining Stories (at most 60) with each Item's Source, age and points or
-   stars, and asks once, with your Profile (`profile.md`), to choose up to 7 Picks, write a
-   headline and blurb for each and flag Big Stories;
+   stars, and asks once, with your Profile (`profile.md`), to choose up to 7 Picks, combine
+   Stories about the same event that step 2 missed, write a headline and blurb for each Pick and
+   flag Big Stories;
 6. emails the HTML Digest to you (or writes it to a file with `--dry-run`);
 7. remembers what was sent, and writes a run record for tuning.
 
@@ -147,7 +148,7 @@ OAuth.
   lower it.
 - **Run records**: every run (dry runs too) writes `runs/run-YYYY-MM-DDTHHMMSS.json`: all Stories
   with scores, Items and similarities, which were Seen, the
-  Candidates, the Big Stories and Picks, the Claude request
+  Candidates, the Big Stories and Picks (with the Stories each one combined), the Claude request
   and raw reply, and failed and skipped Sources. Each run deletes records older than 30 days.
   Use them in the first week to tune `[authority]`, the window and counts.
   They hold no secrets.

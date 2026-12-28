@@ -31,7 +31,7 @@ A Story that survived the novelty check and made the shortlist shown to the LLM.
 _Avoid_: shortlist item
 
 **Pick**:
-A Story the LLM chose for today's Digest.
+A Story the LLM chose for today's Digest. The LLM may first combine several Candidates about the same event into that one Story.
 
 **Profile**:
 The user's editable description of their interests, given to the LLM when choosing Picks.

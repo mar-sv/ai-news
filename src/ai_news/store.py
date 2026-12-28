@@ -162,17 +162,22 @@ class Store:
         return [s for s in seen if s.sent_at >= since]
 
     def add_seen_stories(self, picks: Iterable[Pick], sent_at: datetime) -> None:
-        """Remember each Pick's Story as sent at ``sent_at``. Call only after a successful send."""
+        """Remember each Pick's Story as sent at ``sent_at``. Call only after a successful send.
+
+        A Pick that combined several Stories adds each one with its own URLs and vector: a mean
+        vector could fall below the threshold for the very versions it came from.
+        """
         self._create_seen()
         rows = [
             (
                 p.headline,
-                json.dumps(p.story.canonical_urls),
-                None if p.story.vector is None else np.asarray(p.story.vector, dtype="<f8").tobytes(),
-                p.story.distinct_sources,
+                json.dumps(s.canonical_urls),
+                None if s.vector is None else np.asarray(s.vector, dtype="<f8").tobytes(),
+                s.distinct_sources,
                 sent_at.isoformat(),
             )
             for p in picks
+            for s in p.stories
         ]
         with self.conn:
             self.conn.executemany(

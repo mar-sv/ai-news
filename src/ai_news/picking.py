@@ -1,8 +1,9 @@
 """Choosing Picks: one LLM call that reads the Profile and the Candidates (ADR-0001).
 
 The LLM returns up to ``pick_count`` Picks, each with a rewritten headline, a short "why
-it matters" blurb and a Big flag. Its reply is validated here: unknown or duplicate story
-ids and malformed entries are dropped, and only the first ``count`` are kept. If the call
+it matters" blurb and a Big flag. One Pick can combine several Stories about the same event
+that clustering kept apart. The reply is validated here: unknown or duplicate story ids and
+malformed entries are dropped, and only the first ``count`` Picks are kept. If the call
 raises or the reply is unusable, the Picks fall back to the top Candidates by score.
 """
 
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ai_news.llm import LLM
-from ai_news.models import Pick, Story
+from ai_news.models import Pick, Story, combine
 
 log = logging.getLogger(__name__)
 
@@ -35,8 +36,13 @@ Choose at most {count} Picks that matter to this reader, following the Profile: 
 what it asks for and what it says to skip. Quality over quota: on a quiet day \
 return fewer Picks, or none, rather than filler. Order Picks by importance.
 
+Two or more Candidates may report the same event, for example a lab's own post and a \
+forum link to it. Combine those into one Pick by listing all their ids. Combine only \
+the same event: a follow-up, a reaction or another event on the same topic is a \
+separate Story. When unsure, keep them separate.
+
 For each Pick give:
-- story_id: the Candidate's id, exactly as given;
+- story_ids: the ids of the Candidates it covers, exactly as given; usually just one;
 - headline: a clear, plain, rewritten headline (no clickbait);
 - blurb: one or two sentences on why it matters to this reader;
 - big: true only for unusually important news. You make the final Big call, and \
@@ -48,12 +54,12 @@ _PICK_LIST: dict[str, Any] = {
     "items": {
         "type": "object",
         "properties": {
-            "story_id": {"type": "string"},
+            "story_ids": {"type": "array", "items": {"type": "string"}},
             "headline": {"type": "string"},
             "blurb": {"type": "string"},
             "big": {"type": "boolean"},
         },
-        "required": ["story_id", "headline", "blurb", "big"],
+        "required": ["story_ids", "headline", "blurb", "big"],
         "additionalProperties": False,
     },
 }
@@ -151,16 +157,30 @@ def parse_reply(reply: str, candidates: list[Story], count: int) -> Chosen:
             break
         if not isinstance(entry, dict):
             continue
-        story_id, headline, blurb = entry.get("story_id"), entry.get("headline"), entry.get("blurb")
-        if not isinstance(story_id, str) or story_id not in by_id or story_id in used:
-            log.warning("Ignoring LLM pick with unknown or duplicate story id %r", story_id)
+        stories = _claim(entry.get("story_ids"), by_id, used)
+        if not stories:
+            log.warning("Ignoring LLM pick with no usable story ids: %r", entry.get("story_ids"))
             continue
-        story = by_id[story_id]
+        story = stories[0] if len(stories) == 1 else combine(stories)
+        headline, blurb = entry.get("headline"), entry.get("blurb")
         headline = headline.strip() if isinstance(headline, str) and headline.strip() else story.seed.title
         blurb = blurb.strip() if isinstance(blurb, str) and blurb.strip() else None
-        used.add(story_id)
-        chosen.append((Pick(story=story, headline=headline, blurb=blurb), entry.get("big") is True))
+        combined = stories if len(stories) > 1 else []
+        pick = Pick(story=story, headline=headline, blurb=blurb, combined=combined)
+        chosen.append((pick, entry.get("big") is True))
     return chosen
+
+
+def _claim(ids: Any, by_id: dict[str, Story], used: set[str]) -> list[Story]:
+    """The Stories named by ``ids`` that no Pick has yet, leading Story first; marks them used."""
+    stories = []
+    for story_id in ids if isinstance(ids, list) else []:
+        if not isinstance(story_id, str) or story_id not in by_id or story_id in used:
+            log.warning("Ignoring unknown or duplicate story id %r in an LLM pick", story_id)
+            continue
+        used.add(story_id)
+        stories.append(by_id[story_id])
+    return sorted(stories, key=lambda s: (-s.authority, -s.score))
 
 
 def fallback_picks(candidates: list[Story], count: int) -> list[Pick]:

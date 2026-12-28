@@ -141,7 +141,7 @@ def prune_run_records(runs_dir: Path, now: datetime, keep_days: float = KEEP_DAY
 
 
 def _pick(pick: Pick, kind: str) -> dict[str, Any]:
-    return {"story_id": pick.story.id, "headline": pick.headline, "blurb": pick.blurb, "kind": kind}
+    return {"story_ids": [s.id for s in pick.stories], "headline": pick.headline, "blurb": pick.blurb, "kind": kind}
 
 
 def _story(story: Story, *, seen: bool) -> dict[str, Any]:

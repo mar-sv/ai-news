@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from ai_news.pipeline import PipelineSettings, build_digest
 from tests.conftest import NOW, make_item
+from tests.test_llm_picks import FakeLLM, pick
 
 SETTINGS = PipelineSettings(authority={"Hacker News": 1, "Reddit": 1}, similarity_threshold=0.85, novelty_days=14)
 
@@ -115,6 +116,22 @@ def test_build_digest_never_writes_the_store(store):
 
     assert store.seen_stories(since=NOW - timedelta(days=365)) == before
     assert [s.headline for s in before] == ["Claude 9 is out"]
+
+
+def test_each_combined_story_is_seen_with_its_own_urls_and_vector(store):
+    # Cosine 0.8 to each other: a mean vector would describe neither.
+    embedder = FakeEmbedder({"Official": [1.0, 0.0], "Coverage": [0.8, 0.6]})
+    items = [make_item(url="https://a.example.com", title="Official"), make_item(url="https://b.com", title="Coverage")]
+    llm = FakeLLM({"picks": [pick("s1", also=["s2"])]})
+    digest = build_digest(items, NOW, store, embedder=embedder, llm=llm, settings=SETTINGS)
+
+    store.add_seen_stories(digest.picks, sent_at=NOW)
+
+    seen = store.seen_stories(since=NOW)
+    assert {tuple(s.canonical_urls): s.vector for s in seen} == {
+        tuple(s.canonical_urls): s.vector for s in digest.stories
+    }
+    assert sorted(s.vector or [] for s in seen) == [[0.8, 0.6], [1.0, 0.0]]
 
 
 def test_a_seen_story_keeps_its_headline_urls_vector_distinct_sources_and_sent_time(store):

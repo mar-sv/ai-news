@@ -196,7 +196,7 @@ def test_run_uses_the_given_llm(tmp_path):
 
     class OneBigPick:
         def complete(self, system, prompt, schema):
-            return '{"picks": [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "big": true}]}'
+            return '{"picks": [{"story_ids": ["s1"], "headline": "Claude 9", "blurb": "Matters.", "big": true}]}'
 
     result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", items)], llm=OneBigPick())
 
@@ -268,7 +268,7 @@ def test_a_dry_run_writes_a_run_record_with_stories_candidates_the_llm_call_and_
 
     class OnePick:
         def complete(self, system, prompt, schema):
-            return '{"picks": [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "big": false}]}'
+            return '{"picks": [{"story_ids": ["s1", "s2"], "headline": "Claude 9", "blurb": "Matters.", "big": false}]}'
 
     result = run(config, NOW, dry_run=True, sources=sources, llm=OnePick())
 
@@ -287,7 +287,7 @@ def test_a_dry_run_writes_a_run_record_with_stories_candidates_the_llm_call_and_
     assert first["items"][0]["url"] == "https://example.com/c9"
     assert first["items"][0]["engagement"] == 120
     assert record["candidates"] == ["s1", "s2"]
-    assert record["picks"] == [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "kind": "pick"}]
+    assert record["picks"] == [{"story_ids": ["s1", "s2"], "headline": "Claude 9", "blurb": "Matters.", "kind": "pick"}]
     assert "Claude 9 released" in record["llm"]["request"]["prompt"]
     assert "Matters." in record["llm"]["reply"]
 
