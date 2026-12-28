@@ -30,7 +30,8 @@ You choose the Picks for a personal daily AI news Digest.
 You get the reader's Profile and today's Candidates: Stories that group Items about \
 one event from one or more Sources. Each Candidate has an id, a title, age_hours \
 (hours since its newest Item) and its Items: Source, title, summary snippet and \
-engagement (points or stars on that Source, null if it has none).
+engagement (points or stars on that Source, null if it has none). GitHub trending \
+gives no dates, so age_hours there says when the repo was seen trending, not how old it is.
 
 Choose at most {count} Picks that matter to this reader, following the Profile: \
 what it asks for and what it says to skip. Quality over quota: on a quiet day \
@@ -39,14 +40,14 @@ return fewer Picks, or none, rather than filler. Order Picks by importance.
 Two or more Candidates may report the same event, for example a lab's own post and a \
 forum link to it. Combine those into one Pick by listing all their ids. Combine only \
 the same event: a follow-up, a reaction or another event on the same topic is a \
-separate Story. When unsure, keep them separate.
+separate Story, and so are two different repos, products or papers, however alike. \
+Never bundle Stories into a roundup. When unsure, keep them separate.
 
 For each Pick give:
 - story_ids: the ids of the Candidates it covers, exactly as given; usually just one;
 - headline: a clear, plain, rewritten headline (no clickbait);
 - blurb: one or two sentences on why it matters to this reader;
-- big: true only for unusually important news. You make the final Big call, and \
-most days have no Big Story.
+- big: true only for unusually important news. Most days have no Big Story.
 """
 
 _PICK_LIST: dict[str, Any] = {

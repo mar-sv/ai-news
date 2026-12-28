@@ -104,7 +104,7 @@ def test_an_arxiv_link_from_an_ordinary_source_is_ordinary_news(store):
     digest = digest_with(store, llm, items=[make_item(url="https://arxiv.org/abs/2612.00001", title="A paper")])
 
     assert seed_titles(digest.picks) == ["A paper"]
-    assert "paper" not in llm.calls[0]["system"].lower()
+    assert "paper pick" not in llm.calls[0]["system"].lower()
     assert "paper" not in json.dumps(llm.calls[0]["schema"])
 
 
@@ -152,7 +152,7 @@ def test_the_llm_gets_the_profile_verbatim_and_every_candidate(store):
     assert PROFILE in call["prompt"]
     assert all(f'"Story {k}"' in call["prompt"] for k in range(1, 11))
     assert "quality over quota" in call["system"].lower()
-    assert "final big call" in call["system"].lower()
+    assert "big story" in call["system"].lower()
     assert call["schema"]["properties"]["picks"]["type"] == "array"
 
 
@@ -190,6 +190,7 @@ def test_each_candidate_is_described_with_plain_facts_and_no_score(store):
     assert set(big) == {"id", "title", "age_hours", "items"}
     system = llm.calls[0]["system"].lower()
     assert "engagement" in system and "age_hours" in system
+    assert "seen trending" in system  # its Items have no real date
     assert "score" not in system and "big_candidate" not in system
 
 
@@ -276,6 +277,7 @@ def test_the_llm_is_told_to_combine_the_same_event_only(store):
 
     system = llm.calls[0]["system"].lower()
     assert "same event" in system and "follow-up" in system
+    assert "different repos" in system and "roundup" in system  # the real Claude once bundled two repos
     entry = llm.calls[0]["schema"]["properties"]["picks"]["items"]
     assert entry["properties"]["story_ids"]["type"] == "array"
     assert "story_ids" in entry["required"]

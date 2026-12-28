@@ -37,8 +37,9 @@ ai_keywords = [
 "Hacker News" = 1
 "Reddit" = 1
 
-# The Stories Claude chooses from. A safety cap: a normal day has fewer, so Claude sees them all.
-# Above it, the top Stories by score are kept.
+# The most Stories Claude chooses from; above it, the top Stories by score are kept. Meant to sit
+# above a normal day (about 30 without Reddit). Reddit can add up to 125 posts: check the Story
+# count in the footer once it is on, and raise this or lower posts_per_subreddit if it cuts.
 [candidates]
 count = 60
 

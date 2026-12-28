@@ -13,7 +13,7 @@ Run once a day (cron at 06:00), it:
 3. scores Stories by Distinct Sources, Authority and freshness (used for order, the Candidate
    cap and the fallback; Claude never sees it);
 4. drops Seen Stories already sent in the last 14 days;
-5. shows Claude the remaining Stories (at most 60) with each Item's Source, age and points or
+5. shows Claude the remaining Stories (at most 60) with their age, Sources and points or
    stars, and asks once, with your Profile (`profile.md`), to choose up to 7 Picks, combine
    Stories about the same event that step 2 missed, write a headline and blurb for each Pick and
    flag Big Stories;
@@ -145,7 +145,8 @@ OAuth.
 
   The dump lists each Story with its Items, their Sources and each Item's similarity to the Story.
   Unrelated Items in one Story: raise the threshold. The same event split over several Stories:
-  lower it.
+  usually leave it, since Claude combines those when it picks. Lower it only with care: unrelated
+  Stories have reached 0.78.
 - **Run records**: every run (dry runs too) writes `runs/run-YYYY-MM-DDTHHMMSS.json`: all Stories
   with scores, Items and similarities, which were Seen, the
   Candidates, the Big Stories and Picks (with the Stories each one combined), the Claude request
