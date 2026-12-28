@@ -244,7 +244,7 @@ def test_a_combined_pick_uses_one_slot(store):
 
     digest = digest_with(store, FakeLLM({"picks": entries}))
 
-    assert len(digest.picks) == 7
+    assert [[s.id for s in p.stories] for p in digest.picks] == [["s1", "s2", "s3"]] + [[f"s{k}"] for k in range(4, 10)]
 
 
 def test_bad_ids_in_a_combined_pick_are_ignored_and_the_rest_kept(store, caplog):
