@@ -15,8 +15,7 @@ class Item:
     url: str
     published: datetime  # timezone-aware
     summary: str | None = None
-    engagement: int | None = None  # HN points, Reddit score, HF upvotes, stars today
-    is_paper: bool = False
+    engagement: int | None = None  # HN points, Reddit score, stars today
     discussion_url: str | None = None  # e.g. the HN comments page
     canonical_url: str = ""  # filled in by the pipeline
 
@@ -44,24 +43,40 @@ class Story:
     def canonical_urls(self) -> list[str]:
         return list(dict.fromkeys(i.canonical_url for i in self.items))
 
-    @property
-    def is_paper(self) -> bool:
-        """Whether the Story contains a paper Item (e.g. from HF Daily Papers)."""
-        return any(i.is_paper for i in self.items)
 
-    @property
-    def paper_upvotes(self) -> int:
-        """The highest engagement among its paper Items; 0 if it has none."""
-        return max((i.engagement or 0 for i in self.items if i.is_paper), default=0)
+def combine(stories: list[Story]) -> Story:
+    """One Story from several about the same event; the inputs are left as they were.
+
+    The first Story leads: its seed is the new seed. The result has no score, vector or
+    similarities: ranking and novelty use the originals.
+    """
+    items = [i for s in stories for i in s.items]
+    return Story(
+        items=items,
+        id=stories[0].id,
+        distinct_sources=len({i.source for i in items}),
+        authority=max(s.authority for s in stories),
+        age_hours=min(s.age_hours for s in stories),
+    )
 
 
 @dataclass
 class Pick:
-    """A Story chosen for the Digest, with its headline and "why it matters" blurb."""
+    """A Story chosen for the Digest, with its headline and "why it matters" blurb.
+
+    When the LLM combined several Candidates, ``story`` holds all their Items and
+    ``combined`` keeps the Candidates themselves, the leading one first.
+    """
 
     story: Story
     headline: str
     blurb: str | None = None
+    combined: list[Story] = field(default_factory=list)
+
+    @property
+    def stories(self) -> list[Story]:
+        """The Candidates behind this Pick: usually just ``story``."""
+        return self.combined or [self.story]
 
 
 @dataclass
@@ -77,16 +92,15 @@ class Footer:
 
 @dataclass
 class Digest:
-    """One day's email: Big Stories, Picks, Paper Picks, plus a short footer.
+    """One day's email: Big Stories and Picks, plus a short footer.
 
-    ``big_stories``, ``picks`` and ``paper_picks`` never overlap: a Pick the LLM flags
-    Big goes only in ``big_stories``. Together they are everything the Digest sends.
+    ``big_stories`` and ``picks`` never overlap: a Pick the LLM flags Big goes only in
+    ``big_stories``. Together they are everything the Digest sends.
     """
 
     date: date
     big_stories: list[Pick] = field(default_factory=list)
     picks: list[Pick] = field(default_factory=list)
-    paper_picks: list[Pick] = field(default_factory=list)
     footer: Footer = field(default_factory=Footer)
     # Not rendered; kept for run records and debugging.
     stories: list[Story] = field(default_factory=list)

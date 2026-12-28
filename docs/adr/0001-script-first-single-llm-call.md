@@ -1,6 +1,6 @@
 # Script-first pipeline with a single LLM call as reranker
 
-Everything that runs the same way every day (fetching, embedding, clustering, scoring, novelty) is plain Python. The only model judgment is one Claude call that picks the Digest's Picks from about 40 Candidates. There is no agent loop, no vector database and no cross-encoder reranker. At roughly 200–500 Items a day, SQLite plus in-memory numpy is enough, and one call keeps the daily cost to cents.
+Everything that runs the same way every day (fetching, embedding, clustering, scoring, novelty) is plain Python. The only model judgment is one Claude call that picks the Digest's Picks from at most 60 Candidates and combines Candidates about the same event. There is no agent loop, no vector database and no cross-encoder reranker. At roughly 200–500 Items a day, SQLite plus in-memory numpy is enough, and one call keeps the daily cost to cents.
 
 ## Considered Options
 

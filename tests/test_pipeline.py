@@ -152,13 +152,14 @@ def test_age_is_taken_from_the_newest_item(store):
     assert story.score == pytest.approx(4 * 0.5 ** (6 / 24))
 
 
-def test_top_30_stories_become_candidates_and_top_7_become_picks(store):
-    items = [make_item(url=f"https://example.com/{n}", hours_ago=n / 2, title=f"Story {n}") for n in range(40)]
+def test_top_60_stories_become_candidates_and_top_7_become_picks(store):
+    items = [make_item(url=f"https://example.com/{n}", hours_ago=n / 3, title=f"Story {n}") for n in range(70)]
 
     digest = digest_of(items, store)
 
-    assert digest.footer.story_count == 40
-    assert digest.footer.candidate_count == 30
+    assert digest.footer.story_count == 70
+    assert digest.footer.candidate_count == 60
+    assert [s.seed.title for s in digest.candidates] == [f"Story {n}" for n in range(60)]
     assert [p.headline for p in digest.picks] == [f"Story {n}" for n in range(7)]
     assert all(p.blurb is None for p in digest.picks)
 

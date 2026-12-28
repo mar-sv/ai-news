@@ -85,11 +85,11 @@ def test_shipped_config_holds_the_spec_defaults():
     config = load_config(REPO / "config.toml", env_file=None)
 
     assert config.window_hours == 36
-    assert config.pipeline.candidate_count == 30
+    assert config.pipeline.candidate_count == 60
     assert config.pipeline.pick_count == 7
     assert config.pipeline.authority_of("OpenAI") == 3
     assert config.pipeline.authority_of("Meta") == 2
-    assert config.pipeline.authority_of("HF Daily Papers") == 1.5
+    assert config.pipeline.authority_of("Simon Willison") == 1.5
     assert config.pipeline.authority_of("Hacker News") == 1
     assert "LLM" in config.ai_keywords
     assert config.sources["hackernews"]["min_points"] == 50
@@ -196,7 +196,7 @@ def test_run_uses_the_given_llm(tmp_path):
 
     class OneBigPick:
         def complete(self, system, prompt, schema):
-            return '{"picks": [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "big": true}]}'
+            return '{"picks": [{"story_ids": ["s1"], "headline": "Claude 9", "blurb": "Matters.", "big": true}]}'
 
     result = run(config, NOW, dry_run=True, sources=[FakeSource("Hacker News", items)], llm=OneBigPick())
 
@@ -268,7 +268,7 @@ def test_a_dry_run_writes_a_run_record_with_stories_candidates_the_llm_call_and_
 
     class OnePick:
         def complete(self, system, prompt, schema):
-            return '{"picks": [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "big": false}]}'
+            return '{"picks": [{"story_ids": ["s1", "s2"], "headline": "Claude 9", "blurb": "Matters.", "big": false}]}'
 
     result = run(config, NOW, dry_run=True, sources=sources, llm=OnePick())
 
@@ -287,7 +287,7 @@ def test_a_dry_run_writes_a_run_record_with_stories_candidates_the_llm_call_and_
     assert first["items"][0]["url"] == "https://example.com/c9"
     assert first["items"][0]["engagement"] == 120
     assert record["candidates"] == ["s1", "s2"]
-    assert record["picks"] == [{"story_id": "s1", "headline": "Claude 9", "blurb": "Matters.", "kind": "pick"}]
+    assert record["picks"] == [{"story_ids": ["s1", "s2"], "headline": "Claude 9", "blurb": "Matters.", "kind": "pick"}]
     assert "Claude 9 released" in record["llm"]["request"]["prompt"]
     assert "Matters." in record["llm"]["reply"]
 
@@ -367,28 +367,6 @@ def test_the_run_record_holds_no_secrets(tmp_path):
     assert result.record_path is not None and result.record_path.parent == tmp_path / "records"
     text = result.record_path.read_text(encoding="utf-8")
     assert "sk-secret-123" not in text and "hunter2-secret" not in text
-
-
-def test_the_run_record_shows_paper_candidates_and_paper_picks(tmp_path):
-    from dataclasses import replace
-
-    path = tmp_path / "config.toml"
-    path.write_text("[candidates]\ncount = 1\npapers = 1\n[picks]\ncount = 1\npapers = 1\n", encoding="utf-8")
-    news = [make_item(title="News 1", url="https://a.com/1"), make_item(title="News 2", url="https://a.com/2")]
-    paper = replace(make_item(title="A paper", url="https://arxiv.org/abs/2612.00001", hours_ago=30), is_paper=True)
-    paper = replace(paper, engagement=40)
-
-    result = run(load_config(path, env_file=None), NOW, dry_run=True, sources=[FakeSource("HN", [*news, paper])])
-
-    record = read_record(result)
-    by_id = {s["id"]: s for s in record["stories"]}
-    paper_ids = [i for i, s in by_id.items() if s["is_paper"]]
-    assert len(paper_ids) == 1
-    assert by_id[paper_ids[0]]["paper_upvotes"] == 40
-    assert paper_ids[0] in record["candidates"]  # a low score, but a paper Candidate by upvotes
-    assert [p for p in record["picks"] if p["kind"] == "paper"] == [
-        {"story_id": paper_ids[0], "headline": "A paper", "blurb": None, "kind": "paper"}
-    ]
 
 
 def records(tmp_path):

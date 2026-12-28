@@ -249,8 +249,8 @@ class CannedLLM:
 def test_a_big_story_the_llm_flags_is_recorded_as_seen_after_a_successful_send(tmp_path):
     config = a_config(tmp_path)
     big_and_pick = CannedLLM(
-        '{"picks": [{"story_id": "s1", "headline": "Claude 9 is here", "blurb": "Big.", "big": true},'
-        ' {"story_id": "s2", "headline": "GPUs benchmarked", "blurb": "Fast.", "big": false}]}'
+        '{"picks": [{"story_ids": ["s1"], "headline": "Claude 9 is here", "blurb": "Big.", "big": true},'
+        ' {"story_ids": ["s2"], "headline": "GPUs benchmarked", "blurb": "Fast.", "big": false}]}'
     )
 
     result = run(config, NOW, dry_run=False, sources=todays_sources(), mailer=FakeMailer(), llm=big_and_pick)
@@ -258,6 +258,21 @@ def test_a_big_story_the_llm_flags_is_recorded_as_seen_after_a_successful_send(t
     assert result.sent
     assert [p.headline for p in result.digest.big_stories] == ["Claude 9 is here"]
     assert sorted(seen_headlines(config)) == ["Claude 9 is here", "GPUs benchmarked"]
+
+
+def test_every_story_in_a_combined_pick_is_seen_after_a_successful_send(tmp_path):
+    config = a_config(tmp_path)
+    combined = CannedLLM(
+        '{"picks": [{"story_ids": ["s1", "s2"], "headline": "Both at once", "blurb": "Big.", "big": false}]}'
+    )
+    first = run(config, NOW, dry_run=False, sources=todays_sources(), mailer=FakeMailer(), llm=combined)
+
+    second = run(config, NOW + timedelta(hours=1), dry_run=False, sources=todays_sources(), mailer=FakeMailer())
+
+    assert first.sent
+    assert seen_headlines(config) == ["Both at once", "Both at once"]
+    assert len(second.digest.seen) == 2
+    assert second.digest.candidates == []
 
 
 def test_the_llm_is_shown_only_candidates_that_are_not_seen_stories(tmp_path):

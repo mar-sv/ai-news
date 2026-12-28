@@ -29,8 +29,10 @@ class FakeLLM:
         return self.reply if isinstance(self.reply, str) else json.dumps(self.reply)
 
 
-def pick(story_id, headline=None, blurb="Why it matters.", big=False):
-    return {"story_id": story_id, "headline": headline or f"Headline {story_id}", "blurb": blurb, "big": big}
+def pick(story_id, headline=None, blurb="Why it matters.", big=False, also=()):
+    """A Pick of one Story, or of several when ``also`` names more."""
+    headline = headline or f"Headline {story_id}"
+    return {"story_ids": [story_id, *also], "headline": headline, "blurb": blurb, "big": big}
 
 
 def ranked_items(n):
@@ -91,9 +93,19 @@ def test_with_no_candidates_the_llm_is_not_called(store):
     digest = digest_with(store, llm, items=[])
 
     assert llm.calls == []
-    assert digest.picks == [] and digest.big_stories == [] and digest.paper_picks == []
+    assert digest.picks == [] and digest.big_stories == []
     assert digest.footer.notes == []
     assert digest.llm_request == {} and digest.llm_reply is None
+
+
+def test_an_arxiv_link_from_an_ordinary_source_is_ordinary_news(store):
+    llm = FakeLLM({"picks": [pick("s1")]})
+
+    digest = digest_with(store, llm, items=[make_item(url="https://arxiv.org/abs/2612.00001", title="A paper")])
+
+    assert seed_titles(digest.picks) == ["A paper"]
+    assert "paper pick" not in llm.calls[0]["system"].lower()
+    assert "paper" not in json.dumps(llm.calls[0]["schema"])
 
 
 def test_zero_picks_is_a_valid_quiet_day_not_a_failure(store):
@@ -140,7 +152,7 @@ def test_the_llm_gets_the_profile_verbatim_and_every_candidate(store):
     assert PROFILE in call["prompt"]
     assert all(f'"Story {k}"' in call["prompt"] for k in range(1, 11))
     assert "quality over quota" in call["system"].lower()
-    assert "final big call" in call["system"].lower()
+    assert "big story" in call["system"].lower()
     assert call["schema"]["properties"]["picks"]["type"] == "array"
 
 
@@ -150,14 +162,14 @@ def candidates_sent(call):
     return {c["id"]: c for c in json.loads(body)}
 
 
-def test_each_candidate_is_described_with_items_sources_score_and_big_candidate_flag(store):
+def test_each_candidate_is_described_with_plain_facts_and_no_score(store):
     url = "https://openai.com/index/model-x"
     long_summary = "Model X is out. " * 40
     items = [
         make_item(source="OpenAI", url=url, title="Introducing Model X", summary=long_summary),
-        make_item(source="Hacker News", url=url, title="Model X (openai.com)"),
+        make_item(source="Hacker News", url=url, title="Model X (openai.com)", engagement=812, hours_ago=5),
         make_item(source="Reddit", url=url, title="Model X just dropped"),
-        make_item(source="Hacker News", url="https://example.com/minor", title="A minor thing"),
+        make_item(source="Hacker News", url="https://example.com/minor", title="A minor thing", hours_ago=20.4),
     ]
     llm = FakeLLM({"picks": []})
 
@@ -173,14 +185,18 @@ def test_each_candidate_is_described_with_items_sources_score_and_big_candidate_
     ]
     assert big["items"][0]["summary"].startswith("Model X is out.")
     assert len(big["items"][0]["summary"]) <= 200
-    assert big["distinct_sources"] == 3 and big["big_candidate"] is True
-    assert minor["distinct_sources"] == 1 and minor["big_candidate"] is False
-    assert big["score"] == pytest.approx((3 * 3 + 3) * 0.5 ** (1 / 24), abs=0.01)
+    assert [i["engagement"] for i in big["items"]] == [None, 812, None]
+    assert (big["age_hours"], minor["age_hours"]) == (1, 20)  # of the newest Item, in whole hours
+    assert set(big) == {"id", "title", "age_hours", "items"}
+    system = llm.calls[0]["system"].lower()
+    assert "engagement" in system and "age_hours" in system
+    assert "seen trending" in system  # its Items have no real date
+    assert "score" not in system and "big_candidate" not in system
 
 
 @pytest.mark.parametrize("missing", [None, "", "   "])
 def test_a_missing_or_blank_headline_becomes_the_seed_title_and_blurb_none(store, missing):
-    entry = {"story_id": "s2", "big": False}
+    entry = {"story_ids": ["s2"], "big": False}
     if missing is not None:
         entry |= {"headline": missing, "blurb": missing}
 
@@ -189,3 +205,85 @@ def test_a_missing_or_blank_headline_becomes_the_seed_title_and_blurb_none(store
     [only] = digest.picks
     assert only.headline == "Story 2"
     assert only.blurb is None
+
+
+def same_event_items():
+    """One event from two Sources under different URLs: s1 is OpenAI's post, s2 is news, s3 is Hacker News."""
+    return [
+        make_item(source="OpenAI", url="https://openai.com/index/model-x", title="Introducing Model X", hours_ago=9),
+        make_item(source="Reddit", url="https://example.com/other", title="Other news", hours_ago=2),
+        make_item(source="Hacker News", url="https://blog.example.com/x", title="Model X", hours_ago=8, engagement=398),
+    ]
+
+
+def test_stories_about_the_same_event_become_one_pick_led_by_the_highest_authority(store):
+    # The LLM names the Hacker News Story first; the official post still leads.
+    llm = FakeLLM({"picks": [pick("s3", "Model X is out", also=["s1"]), pick("s2")]})
+
+    digest = digest_with(store, llm, items=same_event_items())
+
+    combined, other = digest.picks
+    assert combined.headline == "Model X is out"
+    assert [i.title for i in combined.story.items] == ["Introducing Model X", "Model X"]
+    assert combined.story.distinct_sources == 2
+    assert combined.story.authority == 3
+    assert combined.story.age_hours == pytest.approx(8)
+    assert [s.id for s in combined.stories] == ["s1", "s3"]
+    assert seed_titles([other]) == ["Other news"]
+    assert [len(s.items) for s in digest.stories] == [1, 1, 1]  # the run's own Stories are left as they were
+
+
+def test_with_equal_authority_the_higher_scoring_story_leads(store):
+    digest = digest_with(store, FakeLLM({"picks": [pick("s4", also=["s2"])]}))
+
+    assert [s.id for s in digest.picks[0].stories] == ["s2", "s4"]
+
+
+def test_a_combined_pick_uses_one_slot(store):
+    entries = [pick("s1", also=["s2", "s3"])] + [pick(f"s{k}") for k in range(4, 11)]
+
+    digest = digest_with(store, FakeLLM({"picks": entries}))
+
+    assert [[s.id for s in p.stories] for p in digest.picks] == [["s1", "s2", "s3"]] + [[f"s{k}"] for k in range(4, 10)]
+
+
+def test_bad_ids_in_a_combined_pick_are_ignored_and_the_rest_kept(store, caplog):
+    entries = [
+        pick("s1"),
+        pick("s99", "Kept", also=["s2", "s2", "s1", 7, "s3"]),
+        pick("s1", "Nothing left", also=["bogus"]),
+    ]
+
+    digest = digest_with(store, FakeLLM({"picks": entries}))
+
+    assert [(p.headline, [s.id for s in p.stories]) for p in digest.picks] == [
+        ("Headline s1", ["s1"]),
+        ("Kept", ["s2", "s3"]),
+    ]
+    assert "s99" in caplog.text
+
+
+@pytest.mark.parametrize("ids", [None, "s2", [], {"id": "s2"}], ids=["missing", "string", "empty", "object"])
+def test_a_pick_without_a_list_of_ids_is_dropped(store, ids):
+    digest = digest_with(store, FakeLLM({"picks": [{**pick("s1"), "story_ids": ids}, pick("s3")]}))
+
+    assert seed_titles(digest.picks) == ["Story 3"]
+
+
+def test_the_llm_is_told_to_combine_the_same_event_only(store):
+    llm = FakeLLM({"picks": []})
+
+    digest_with(store, llm)
+
+    system = llm.calls[0]["system"].lower()
+    assert "same event" in system and "follow-up" in system
+    assert "different repos" in system and "roundup" in system  # the real Claude once bundled two repos
+    entry = llm.calls[0]["schema"]["properties"]["picks"]["items"]
+    assert entry["properties"]["story_ids"]["type"] == "array"
+    assert "story_ids" in entry["required"]
+
+
+def test_fallback_picks_are_not_combined(store):
+    digest = digest_with(store, None, items=same_event_items())
+
+    assert [len(p.stories) for p in digest.picks] == [1, 1, 1]

@@ -7,14 +7,16 @@ A personal daily email of the most important AI news. See `GLOSSARY.md`, `docs/a
 Run once a day (cron at 06:00), it:
 
 1. fetches the last 36 hours of Items from Hacker News, Reddit, the OpenAI, Anthropic,
-   DeepMind and Meta blogs, Hugging Face Daily Papers, GitHub trending, Claude Code releases,
+   DeepMind and Meta blogs, GitHub trending, Claude Code releases,
    Simon Willison, Latent Space, and the Cursor and GitHub Copilot changelogs;
 2. groups Items about the same event into Stories (local CPU embeddings, no PyTorch);
-3. scores Stories by Distinct Sources, Authority and freshness;
+3. scores Stories by Distinct Sources, Authority and freshness (used for order, the Candidate
+   cap and the fallback; Claude never sees it);
 4. drops Seen Stories already sent in the last 14 days;
-5. asks Claude once, with your Profile (`profile.md`), to choose up to 7 Picks and up to 2 Paper
-   Picks (from Hugging Face Daily Papers Stories, in their own Papers section), write a headline
-   and blurb for each and flag Big Stories;
+5. shows Claude the remaining Stories (at most 60) with their age, Sources and points or
+   stars, and asks once, with your Profile (`profile.md`), to choose up to 7 Picks, combine
+   Stories about the same event that step 2 missed, write a headline and blurb for each Pick and
+   flag Big Stories;
 6. emails the HTML Digest to you (or writes it to a file with `--dry-run`);
 7. remembers what was sent, and writes a run record for tuning.
 
@@ -38,9 +40,6 @@ uv run ai-news --dry-run      # fetch live Sources, write out/digest-YYYY-MM-DD.
   record known Anthropic URLs (fetch state, not Digest state): the very first run, dry or not,
   records every current Anthropic post silently so the first Digest isn't flooded with old ones.
   Posts first seen by a dry run are stored and still reach the next sent Digest.
-- Hugging Face Daily Papers needs no credentials (`[sources.hf_daily_papers]`). Its Items are
-  papers; the top 10 paper Stories by upvotes join the Candidates (`[candidates] papers`) and
-  Claude picks up to 2 Paper Picks (`[picks] papers`).
 - Claude is called through Claude Code in headless mode on your Claude subscription
   (`[llm] backend = "claude-cli"`, the default; no API billing). Locally, a logged-in `claude`
   CLI is enough. Set `backend = "api"` to use `ANTHROPIC_API_KEY` instead. If the backend is
@@ -146,10 +145,11 @@ OAuth.
 
   The dump lists each Story with its Items, their Sources and each Item's similarity to the Story.
   Unrelated Items in one Story: raise the threshold. The same event split over several Stories:
-  lower it.
+  usually leave it, since Claude combines those when it picks. Lower it only with care: unrelated
+  Stories have reached 0.78.
 - **Run records**: every run (dry runs too) writes `runs/run-YYYY-MM-DDTHHMMSS.json`: all Stories
-  with scores, Items and similarities, which were Seen and which are papers (with upvotes), the
-  Candidates (paper Candidates included), the Big Stories, Picks and Paper Picks, the Claude request
+  with scores, Items and similarities, which were Seen, the
+  Candidates, the Big Stories and Picks (with the Stories each one combined), the Claude request
   and raw reply, and failed and skipped Sources. Each run deletes records older than 30 days.
   Use them in the first week to tune `[authority]`, the window and counts.
   They hold no secrets.
