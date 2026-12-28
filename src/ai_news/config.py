@@ -63,7 +63,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG, env_file: str | Path | None =
     pipeline = PipelineSettings(
         window_hours=float(raw.get("window_hours", 36)),
         authority={k: float(v) for k, v in raw.get("authority", {}).items()},
-        candidate_count=int(candidates.get("count", 30)),
+        candidate_count=int(candidates.get("count", 60)),
         pick_count=int(picks.get("count", 7)),
         similarity_threshold=float(raw.get("similarity_threshold", 0.85)),
         profile=_profile(base, llm.get("profile")),

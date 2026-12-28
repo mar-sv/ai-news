@@ -18,7 +18,6 @@ from ai_news.models import Pick, Story
 
 log = logging.getLogger(__name__)
 
-BIG_CANDIDATE_MIN_SOURCES = 3
 SUMMARY_SNIPPET_CHARS = 200
 
 NO_LLM_NOTE = "No LLM configured: Picks are the top Stories by score, without blurbs."
@@ -28,10 +27,9 @@ SYSTEM_PROMPT = """\
 You choose the Picks for a personal daily AI news Digest.
 
 You get the reader's Profile and today's Candidates: Stories that group Items about \
-one event from one or more Sources. Each Candidate has an id, the seed title, its \
-Items (title, Source, summary snippet), a score (Distinct Sources, Source Authority \
-and freshness), its number of Distinct Sources, and a big_candidate flag set when \
-{min_sources} or more Distinct Sources cover it.
+one event from one or more Sources. Each Candidate has an id, a title, age_hours \
+(hours since its newest Item) and its Items: Source, title, summary snippet and \
+engagement (points or stars on that Source, null if it has none).
 
 Choose at most {count} Picks that matter to this reader, following the Profile: \
 what it asks for and what it says to skip. Quality over quota: on a quiet day \
@@ -41,8 +39,8 @@ For each Pick give:
 - story_id: the Candidate's id, exactly as given;
 - headline: a clear, plain, rewritten headline (no clickbait);
 - blurb: one or two sentences on why it matters to this reader;
-- big: true only for unusually important news. big_candidate is a hint; you make \
-the final Big call, and most days have no Big Story.
+- big: true only for unusually important news. You make the final Big call, and \
+most days have no Big Story.
 """
 
 _PICK_LIST: dict[str, Any] = {
@@ -89,7 +87,7 @@ def choose_picks(candidates: list[Story], llm: LLM | None, profile: str, count: 
         return Selection(note=NO_LLM_NOTE, picks=fallback_picks(candidates, count))
     if not candidates:
         return Selection()  # nothing to choose from: a quiet day, not worth an LLM call
-    system = SYSTEM_PROMPT.format(count=count, min_sources=BIG_CANDIDATE_MIN_SOURCES)
+    system = SYSTEM_PROMPT.format(count=count)
     prompt = build_prompt(candidates, profile)
     selection = Selection(request={"system": system, "prompt": prompt})
     try:
@@ -106,15 +104,21 @@ def choose_picks(candidates: list[Story], llm: LLM | None, profile: str, count: 
 
 
 def build_prompt(candidates: list[Story], profile: str) -> str:
-    """The Profile, verbatim, then the Candidates as JSON."""
+    """The Profile, verbatim, then the Candidates as JSON: plain facts, not the score."""
     rows = [
         {
             "id": s.id,
             "title": s.seed.title,
-            "items": [{"source": i.source, "title": i.title, "summary": _snippet(i.summary)} for i in s.items],
-            "score": round(s.score, 2),
-            "distinct_sources": s.distinct_sources,
-            "big_candidate": is_big_candidate(s),
+            "age_hours": round(s.age_hours),
+            "items": [
+                {
+                    "source": i.source,
+                    "title": i.title,
+                    "summary": _snippet(i.summary),
+                    "engagement": i.engagement,
+                }
+                for i in s.items
+            ],
         }
         for s in candidates
     ]
@@ -126,10 +130,6 @@ def build_prompt(candidates: list[Story], profile: str) -> str:
         f"{json.dumps(rows, ensure_ascii=False, separators=(',', ':'))}\n"
         "</candidates>"
     )
-
-
-def is_big_candidate(story: Story) -> bool:
-    return story.distinct_sources >= BIG_CANDIDATE_MIN_SOURCES
 
 
 Chosen = list[tuple[Pick, bool]]  # (Pick, big) pairs in the LLM's order

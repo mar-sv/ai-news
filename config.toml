@@ -37,8 +37,10 @@ ai_keywords = [
 "Hacker News" = 1
 "Reddit" = 1
 
+# The Stories Claude chooses from. A safety cap: a normal day has fewer, so Claude sees them all.
+# Above it, the top Stories by score are kept.
 [candidates]
-count = 30
+count = 60
 
 [picks]
 count = 7

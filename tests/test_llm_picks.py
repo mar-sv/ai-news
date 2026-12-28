@@ -160,14 +160,14 @@ def candidates_sent(call):
     return {c["id"]: c for c in json.loads(body)}
 
 
-def test_each_candidate_is_described_with_items_sources_score_and_big_candidate_flag(store):
+def test_each_candidate_is_described_with_plain_facts_and_no_score(store):
     url = "https://openai.com/index/model-x"
     long_summary = "Model X is out. " * 40
     items = [
         make_item(source="OpenAI", url=url, title="Introducing Model X", summary=long_summary),
-        make_item(source="Hacker News", url=url, title="Model X (openai.com)"),
+        make_item(source="Hacker News", url=url, title="Model X (openai.com)", engagement=812, hours_ago=5),
         make_item(source="Reddit", url=url, title="Model X just dropped"),
-        make_item(source="Hacker News", url="https://example.com/minor", title="A minor thing"),
+        make_item(source="Hacker News", url="https://example.com/minor", title="A minor thing", hours_ago=20.4),
     ]
     llm = FakeLLM({"picks": []})
 
@@ -183,9 +183,12 @@ def test_each_candidate_is_described_with_items_sources_score_and_big_candidate_
     ]
     assert big["items"][0]["summary"].startswith("Model X is out.")
     assert len(big["items"][0]["summary"]) <= 200
-    assert big["distinct_sources"] == 3 and big["big_candidate"] is True
-    assert minor["distinct_sources"] == 1 and minor["big_candidate"] is False
-    assert big["score"] == pytest.approx((3 * 3 + 3) * 0.5 ** (1 / 24), abs=0.01)
+    assert [i["engagement"] for i in big["items"]] == [None, 812, None]
+    assert (big["age_hours"], minor["age_hours"]) == (1, 20)  # of the newest Item, in whole hours
+    assert set(big) == {"id", "title", "age_hours", "items"}
+    system = llm.calls[0]["system"].lower()
+    assert "engagement" in system and "age_hours" in system
+    assert "score" not in system and "big_candidate" not in system
 
 
 @pytest.mark.parametrize("missing", [None, "", "   "])

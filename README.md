@@ -10,9 +10,11 @@ Run once a day (cron at 06:00), it:
    DeepMind and Meta blogs, GitHub trending, Claude Code releases,
    Simon Willison, Latent Space, and the Cursor and GitHub Copilot changelogs;
 2. groups Items about the same event into Stories (local CPU embeddings, no PyTorch);
-3. scores Stories by Distinct Sources, Authority and freshness;
+3. scores Stories by Distinct Sources, Authority and freshness (used for order, the Candidate
+   cap and the fallback; Claude never sees it);
 4. drops Seen Stories already sent in the last 14 days;
-5. asks Claude once, with your Profile (`profile.md`), to choose up to 7 Picks, write a
+5. shows Claude the remaining Stories (at most 60) with each Item's Source, age and points or
+   stars, and asks once, with your Profile (`profile.md`), to choose up to 7 Picks, write a
    headline and blurb for each and flag Big Stories;
 6. emails the HTML Digest to you (or writes it to a file with `--dry-run`);
 7. remembers what was sent, and writes a run record for tuning.

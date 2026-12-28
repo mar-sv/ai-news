@@ -85,7 +85,7 @@ def test_shipped_config_holds_the_spec_defaults():
     config = load_config(REPO / "config.toml", env_file=None)
 
     assert config.window_hours == 36
-    assert config.pipeline.candidate_count == 30
+    assert config.pipeline.candidate_count == 60
     assert config.pipeline.pick_count == 7
     assert config.pipeline.authority_of("OpenAI") == 3
     assert config.pipeline.authority_of("Meta") == 2

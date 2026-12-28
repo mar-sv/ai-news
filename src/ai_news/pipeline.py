@@ -29,7 +29,7 @@ class PipelineSettings:
     window_hours: float = 36
     authority: Mapping[str, float] = field(default_factory=dict)  # from config.toml [authority]
     default_authority: float = 1.0  # for a Source missing from ``authority``
-    candidate_count: int = 30
+    candidate_count: int = 60  # a safety cap: a normal day has fewer Stories
     pick_count: int = 7
     similarity_threshold: float = 0.85  # cosine; Items at or above it join one Story
     novelty_days: float = 14  # Stories sent within this many days are not sent again
