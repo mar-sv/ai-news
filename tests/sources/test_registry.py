@@ -51,7 +51,6 @@ def test_shipped_config_loads_every_source_without_fetching(monkeypatch):
         "GitHub trending",
         "Claude Code releases",
         "Simon Willison",
-        "HF Daily Papers",
     ]
     assert loaded.failed == []
     assert loaded.skipped == ["Reddit (no credentials)"]
@@ -143,18 +142,18 @@ def test_a_degraded_note_on_the_fetch_result_is_listed_and_its_items_kept():
 
 
 def test_an_item_without_a_time_zone_fails_its_source_and_the_run_goes_on():
-    naive = replace(make_item(source="HF Daily Papers"), published=datetime(2026, 12, 15, 5, 0))
+    naive = replace(make_item(source="Reddit"), published=datetime(2026, 12, 15, 5, 0))
     good = make_item(source="Hacker News")
 
     result = fetch_all(
         [
-            ItemsSource("HF Daily Papers", RawWithNotes([naive], [])),
+            ItemsSource("Reddit", RawWithNotes([naive], [])),
             ItemsSource("Hacker News", RawWithNotes([good], [])),
         ],
         NOW,
     )
 
-    assert result.failed == ["HF Daily Papers"]
+    assert result.failed == ["Reddit"]
     assert result.items == [good]
 
 

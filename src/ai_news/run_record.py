@@ -60,11 +60,7 @@ def write_run_record(
         },
         "notes": digest.footer.notes,
         "candidates": candidate_ids,
-        "picks": (
-            [_pick(p, "big") for p in digest.big_stories]
-            + [_pick(p, "pick") for p in digest.picks]
-            + [_pick(p, "paper") for p in digest.paper_picks]
-        ),
+        "picks": ([_pick(p, "big") for p in digest.big_stories] + [_pick(p, "pick") for p in digest.picks]),
         "llm": {"request": digest.llm_request or None, "reply": digest.llm_reply},
         "stories": [_story(s, seen=s.id in seen_ids) for s in digest.stories],
     }
@@ -159,8 +155,6 @@ def _story(story: Story, *, seen: bool) -> dict[str, Any]:
         "authority": story.authority,
         "age_hours": story.age_hours,
         "seen": seen,
-        "is_paper": story.is_paper,
-        "paper_upvotes": story.paper_upvotes,
         "items": [_item(i, sim) for i, sim in zip(story.items, similarities, strict=False)],
     }
 
@@ -173,7 +167,6 @@ def _item(item: Item, similarity: float | None) -> dict[str, Any]:
         "canonical_url": item.canonical_url,
         "published": item.published.isoformat(),
         "engagement": item.engagement,
-        "is_paper": item.is_paper,
         "discussion_url": item.discussion_url,
         "similarity": similarity,
     }

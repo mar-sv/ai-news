@@ -3,8 +3,8 @@
 Fetching, rendering and sending sit outside. ``build_digest`` runs these steps in order:
 drop Items outside the window, canonicalize URLs, merge Items with the same canonical
 URL into Stories, cluster Stories by embedding (with an embedder), rank and number them,
-drop Seen Stories, select the Candidates (top by score plus top papers by upvotes), and
-let the LLM choose the Big Stories, Picks and Paper Picks (or fall back to score order).
+drop Seen Stories, select the Candidates (top by score), and let the LLM choose the Big
+Stories and Picks (or fall back to score order).
 """
 
 from __future__ import annotations
@@ -30,9 +30,7 @@ class PipelineSettings:
     authority: Mapping[str, float] = field(default_factory=dict)  # from config.toml [authority]
     default_authority: float = 1.0  # for a Source missing from ``authority``
     candidate_count: int = 30
-    paper_candidate_count: int = 10  # paper Stories added to the Candidates by upvotes
     pick_count: int = 7
-    paper_pick_count: int = 2
     similarity_threshold: float = 0.85  # cosine; Items at or above it join one Story
     novelty_days: float = 14  # Stories sent within this many days are not sent again
     profile: str = ""  # the Profile's Markdown, passed verbatim to the LLM
@@ -63,16 +61,13 @@ def build_digest(
     stories = rank(stories, now, settings)
     assign_ids(stories)
     new, seen = drop_seen(stories, store.seen_stories(now - timedelta(days=settings.novelty_days)), settings)
-    candidates = select_candidates(new, settings)
-    selection = choose_picks(
-        candidates, llm, settings.profile, settings.pick_count, paper_count=settings.paper_pick_count
-    )
+    candidates = new[: settings.candidate_count]
+    selection = choose_picks(candidates, llm, settings.profile, settings.pick_count)
     notes = [selection.note] if selection.note else []
     return Digest(
         date=now.date(),
         big_stories=selection.big_stories,
         picks=selection.picks,
-        paper_picks=selection.paper_picks,
         footer=Footer(
             item_count=len(items),
             story_count=len(stories),
@@ -124,16 +119,6 @@ def assign_ids(stories: list[Story]) -> None:
     """Give each Story an id, ``s1``, ``s2``, ... in rank order; stable within a run."""
     for n, story in enumerate(stories, start=1):
         story.id = f"s{n}"
-
-
-def select_candidates(stories: list[Story], settings: PipelineSettings) -> list[Story]:
-    """The top Stories by score, then the top paper Stories by upvotes not already among
-    them, so research isn't crowded out by news. ``stories`` is in score order."""
-    candidates = stories[: settings.candidate_count]
-    papers = sorted((s for s in stories if s.is_paper), key=lambda s: s.paper_upvotes, reverse=True)
-    chosen = {id(s) for s in candidates}
-    candidates += [s for s in papers[: settings.paper_candidate_count] if id(s) not in chosen]
-    return candidates
 
 
 def drop_seen(

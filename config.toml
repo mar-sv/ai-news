@@ -33,20 +33,15 @@ ai_keywords = [
 "Cursor changelog" = 2
 "GitHub Copilot changelog" = 2
 "Latent Space" = 2
-"HF Daily Papers" = 1.5
 "Simon Willison" = 1.5
 "Hacker News" = 1
 "Reddit" = 1
 
 [candidates]
 count = 30
-# Plus the top paper Stories by upvotes not already among the top `count`.
-papers = 10
 
 [picks]
 count = 7
-# Paper Picks, in their own Papers section; never also a Pick.
-papers = 2
 
 # The one Claude call that chooses Picks. The Profile file is passed to Claude verbatim.
 # backend = "claude-cli": headless Claude Code on your Claude subscription (no API billing).
@@ -114,11 +109,6 @@ enabled = true
 # Atom "everything" feed: posts, links, quotes and notes. No keyword filter.
 [sources.simon_willison]
 enabled = true
-
-# Papers come from here, not raw arXiv (docs/adr/0002). Newest first; ~40-50 papers a day.
-[sources.hf_daily_papers]
-enabled = true
-limit = 100
 
 # App-only OAuth; needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in env / .env, otherwise
 # skipped and noted in the footer. No keyword filter. All subreddits are one Source.

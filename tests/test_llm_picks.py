@@ -91,9 +91,19 @@ def test_with_no_candidates_the_llm_is_not_called(store):
     digest = digest_with(store, llm, items=[])
 
     assert llm.calls == []
-    assert digest.picks == [] and digest.big_stories == [] and digest.paper_picks == []
+    assert digest.picks == [] and digest.big_stories == []
     assert digest.footer.notes == []
     assert digest.llm_request == {} and digest.llm_reply is None
+
+
+def test_an_arxiv_link_from_an_ordinary_source_is_ordinary_news(store):
+    llm = FakeLLM({"picks": [pick("s1")]})
+
+    digest = digest_with(store, llm, items=[make_item(url="https://arxiv.org/abs/2612.00001", title="A paper")])
+
+    assert seed_titles(digest.picks) == ["A paper"]
+    assert "paper" not in llm.calls[0]["system"].lower()
+    assert "paper" not in json.dumps(llm.calls[0]["schema"])
 
 
 def test_zero_picks_is_a_valid_quiet_day_not_a_failure(store):

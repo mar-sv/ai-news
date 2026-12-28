@@ -25,7 +25,7 @@ def send_earlier(store, days_ago, items, embedder=None):
     then = NOW - timedelta(days=days_ago)
     shifted = [make_item(source=i.source, url=i.url, title=i.title, hours_ago=days_ago * 24 + 1) for i in items]
     digest = build_digest(shifted, then, store, embedder=embedder, settings=SETTINGS)
-    store.add_seen_stories(digest.big_stories + digest.picks + digest.paper_picks, sent_at=then)
+    store.add_seen_stories(digest.big_stories + digest.picks, sent_at=then)
 
 
 def headlines(digest):

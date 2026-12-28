@@ -175,7 +175,7 @@ def send(result: RunResult, config: Config, mailer: Mailer | None, store: Store,
     result.sent = True
     log.info("Sent the Digest to %s", config.recipient)
     try:
-        store.add_seen_stories(digest.big_stories + digest.picks + digest.paper_picks, sent_at=now)
+        store.add_seen_stories(digest.big_stories + digest.picks, sent_at=now)
     except Exception as e:
         log.error("Digest sent but Seen Stories not recorded: %s", e)
         raise
